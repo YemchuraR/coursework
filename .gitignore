@@ -1,0 +1,21 @@
+# ROS 2 / colcon
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ArduPilot SITL / журнали польотів
+*.bin
+*.tlog
+*.tlog.raw
+mav.parm
+mav_*.parm
+eeprom.bin
+terrain/
+logs/
