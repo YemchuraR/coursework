@@ -20,4 +20,7 @@ class WaitingForLandingHandler(FlightStateHandler):
                     f"Final altitude above start point: {altitude:.2f} m"
                 )
             node.state = FlightState.FINISHED
-            node.get_logger().info("Flight test completed successfully")
+            if node.abort_reason:
+                node.get_logger().error(f"Mission aborted: {node.abort_reason}")
+            else:
+                node.get_logger().info("Mission completed successfully")

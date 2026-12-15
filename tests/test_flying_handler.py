@@ -44,6 +44,7 @@ class FakeNode:
         self.no_path_timeout = 10.0
         self.position_timeout = 2.0
         self.commands = []
+        self.abort_reason = None
 
     def now_sec(self):
         return self.t
@@ -59,6 +60,10 @@ class FakeNode:
 
     def get_logger(self):
         return FakeLogger()
+
+    def abort(self, reason):
+        self.abort_reason = reason
+        self.state = FlightState.LANDING
 
     def fail(self, message):
         self.state = FlightState.ERROR
@@ -83,6 +88,7 @@ def test_visits_all_waypoints_then_lands():
     assert all(r.error <= 0.2 for r in handler.mission.results)
     assert max(abs(complex(*c)) for c in node.commands) <= 0.7 + 1e-9
     assert node.commands[-1] == (0.0, 0.0)
+    assert node.abort_reason is None
 
 
 def test_no_path_lands_after_timeout_and_retries_rarely():
@@ -93,6 +99,7 @@ def test_no_path_lands_after_timeout_and_retries_rarely():
     assert 10.0 < node.t < 13.0
     assert node.map_planner.calls <= 7  # раз на replan_period, не на кожному такті
     assert set(node.commands) == {(0.0, 0.0)}
+    assert 'no path to P1' in node.abort_reason
 
 
 def test_lost_position_lands():
@@ -102,3 +109,4 @@ def test_lost_position_lands():
     node.map_position = lambda: None
     run(node, handler, 5.0)
     assert node.state == FlightState.LANDING
+    assert 'no position' in node.abort_reason

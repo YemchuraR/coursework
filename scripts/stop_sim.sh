@@ -1,9 +1,10 @@
 #!/bin/bash
-# Зупинка Gazebo, SITL, DDS-агента та RViz.
+# Зупинка Gazebo, SITL, DDS-агента, SLAM та RViz.
 # QGroundControl закривайте вручну (щоб коректно зберегти журнали).
 for p in "gz sim" "sim_vehicle.py" "arducopter" "mavproxy" \
          "micro_ros_agent" "micro-xrce-dds-agent" "rviz2" \
-         "robot_state_publisher" "parameter_bridge"; do
+         "robot_state_publisher" "parameter_bridge" \
+         "async_slam_toolbox_node"; do
     pkill -f "$p" 2>/dev/null
 done
 sleep 1

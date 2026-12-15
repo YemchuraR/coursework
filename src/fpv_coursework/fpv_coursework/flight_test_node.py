@@ -90,6 +90,8 @@ class FlightTestNode(Node):
         self.route = declare_route(self)
         self.map_planner = declare_map_planner(self)
         self.route_start = None
+        # Причина аварійного завершення (None - місія виконана); див. abort()
+        self.abort_reason = None
         self.map_msg = None
 
         self.tf_buffer = Buffer()
@@ -179,6 +181,12 @@ class FlightTestNode(Node):
         future = self.mode_client.call_async(request)
         future.add_done_callback(callback)
         self.get_logger().info(f"Requesting flight mode {mode}")
+
+    def abort(self, reason):
+        """Безпечне завершення місії: посадка з фіксацією причини (FR-12)."""
+        self.get_logger().error(f"Aborting mission: {reason}; landing")
+        self.abort_reason = reason
+        self.state = FlightState.LANDING
 
     def fail(self, message):
         self.get_logger().error(message)

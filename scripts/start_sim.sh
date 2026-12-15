@@ -8,8 +8,8 @@
 #   SIM_SLAM=0 ./start_sim.sh             # без SLAM (немає /map і map -> odom)
 #   ./start_sim.sh iris_maze x:=1.0 y:=0  # інша точка старту / аргументи ros2 launch
 #
-# Типовий старт у iris_maze: (6.5; 5.5) - з нього всі точки R03 щонайменше
-# 0.82 м від стін (обґрунтування: docs/world_and_start.md)
+# Типовий старт у iris_maze: (2.0; 4.5) - з нього всі точки R03 щонайменше
+# 0.70 м від стін (перевірка: scripts/check_route_world.py, docs/world_and_start.md)
 #
 # OpenGL (1 - програмний Mesa llvmpipe, 0 - апаратний):
 #   SIM_SOFTWARE_GL        сервер Gazebo (рендер LiDAR)
@@ -90,7 +90,7 @@ fi
 # Типова точка старту для iris_maze, якщо x:=/y:= не задано явно
 SPAWN_ARGS=()
 if [ "$LAUNCH_NAME" = "iris_maze" ] && ! [[ " $* " =~ \ [xy]:= ]]; then
-    SPAWN_ARGS=(x:=6.5 y:=5.5)
+    SPAWN_ARGS=(x:=2.0 y:=4.5)
 fi
 
 # lidar_dim:=2: плаский LiDAR, тема /scan (LaserScan) для 2D-карти

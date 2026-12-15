@@ -37,11 +37,9 @@ class HoveringHandler(FlightStateHandler):
         elapsed = now - node.takeoff_started_at
         if elapsed > node.takeoff_timeout:
             # Безпечне завершення: не залишаємо дрон у повітрі
-            node.get_logger().error(
-                f"Takeoff timeout ({node.takeoff_timeout:.0f} s): "
-                f"altitude not reached, landing"
+            node.abort(
+                f"takeoff timeout ({node.takeoff_timeout:.0f} s), altitude not reached"
             )
-            node.state = FlightState.LANDING
             return
 
         altitude = node.relative_altitude()

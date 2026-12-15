@@ -161,5 +161,4 @@ class FlyingHandler(FlightStateHandler):
 
     def abort(self, node: "FlightTestNode", reason: str) -> None:
         self.stop(node)
-        node.get_logger().error(f"Mission aborted: {reason}; landing")
-        node.state = FlightState.LANDING
+        node.abort(reason)

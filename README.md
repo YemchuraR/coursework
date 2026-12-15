@@ -75,8 +75,9 @@ colcon build --symlink-install
 
 ## Світ і точка старту
 
-`iris_maze`, старт (6,5; 5,5) (типово в `start_sim.sh`): з нього всі точки R03
-щонайменше 0,82 м від стін; зі старту (0; 0) точка P4 була б за 0,17 м від стіни.
+`iris_maze`, старт (2,0; 4,5) (типово в `start_sim.sh`): з нього всі точки R03
+щонайменше 0,70 м від стін, і шлях P1-P5 є на повній карті стін зі світу
+(`python3 scripts/check_route_world.py 2.0 4.5`); зі старту (0; 0) точка P2 у стіні.
 Обґрунтування: [docs/world_and_start.md](docs/world_and_start.md).
 Стан роботи: [docs/progress.md](docs/progress.md).
 
