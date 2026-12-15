@@ -1,5 +1,6 @@
 from enum import Enum, auto
 
+
 class FlightState(Enum):
     WAITING_FOR_SYSTEM = auto()
     PREARM_CHECK = auto()

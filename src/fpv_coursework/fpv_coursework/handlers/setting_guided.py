@@ -7,6 +7,7 @@ from .handler import FlightStateHandler
 if TYPE_CHECKING:
     from ..flight_test_node import FlightTestNode
 
+
 class SettingGuidedHandler(FlightStateHandler):
     def handle(self, node: "FlightTestNode") -> None:
         if not node.request_in_progress:

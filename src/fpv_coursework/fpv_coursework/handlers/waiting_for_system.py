@@ -6,12 +6,17 @@ from .handler import FlightStateHandler
 if TYPE_CHECKING:
     from ..flight_test_node import FlightTestNode
 
+
 class WaitingForSystemHandler(FlightStateHandler):
     def handle(self, node: "FlightTestNode") -> None:
         if node.status is None:
             return
         if not node.services_ready():
             return
+        if node.odometry is None:
+            return
 
-        node.get_logger().info("ArduPilot and all services are available")
+        node.get_logger().info(
+            "ArduPilot, services and odometry are available"
+        )
         node.state = FlightState.PREARM_CHECK

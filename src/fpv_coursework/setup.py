@@ -28,8 +28,8 @@ setup(
         ],
     },
     entry_points={
-    'console_scripts': [
-        'mission = fpv_coursework.main:main'
+        'console_scripts': [
+            'mission = fpv_coursework.main:main',
         ],
     },
 )

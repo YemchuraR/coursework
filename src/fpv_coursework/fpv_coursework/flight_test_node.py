@@ -6,11 +6,10 @@ from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
 from .flight_state import FlightState
 from .handlers import HANDLERS
 
+
 class FlightTestNode(Node):
     GUIDED_MODE = 4
     LAND_MODE = 9
-    TAKEOFF_ALTITUDE = 2.0
-    HOVER_DURATION = 90.0
 
     def __init__(self):
         super().__init__("flight_test")
@@ -18,8 +17,20 @@ class FlightTestNode(Node):
         self.request_in_progress = False
         self.status = None
         self.odometry = None
-        self.hover_started_at = None
+        # Висота точки старту за одометрією: висота польоту рахується від неї
+        self.ground_z = None
+        self.takeoff_started_at = None
         self._handlers = HANDLERS
+
+        # Параметри задаються в config/mission_params.yaml (NFR-2)
+        self.takeoff_altitude = self.declare_parameter(
+            "takeoff_altitude", 2.0).value
+        self.altitude_tolerance = self.declare_parameter(
+            "altitude_tolerance", 0.15).value
+        self.altitude_hold_time = self.declare_parameter(
+            "altitude_hold_time", 2.0).value
+        self.takeoff_timeout = self.declare_parameter(
+            "takeoff_timeout", 30.0).value
 
         self.status_subscription = self.create_subscription(
             Status,
@@ -51,6 +62,11 @@ class FlightTestNode(Node):
         )
         self.timer = self.create_timer(0.2, self.control_loop)
         self.get_logger().info("Flight test node started")
+        self.get_logger().info(
+            f"Takeoff altitude {self.takeoff_altitude:.2f} m "
+            f"(+/- {self.altitude_tolerance:.2f} m), "
+            f"timeout {self.takeoff_timeout:.0f} s"
+        )
         self.get_logger().info("Waiting for ArduPilot and ROS services...")
 
     def status_callback(self, message):
@@ -58,6 +74,16 @@ class FlightTestNode(Node):
 
     def odometry_callback(self, message):
         self.odometry = message
+
+    def now_sec(self):
+        """Поточний час вузла, с (час симуляції при use_sim_time)."""
+        return self.get_clock().now().nanoseconds * 1e-9
+
+    def relative_altitude(self):
+        """Висота над точкою старту, м (None, якщо даних ще немає)."""
+        if self.odometry is None or self.ground_z is None:
+            return None
+        return self.odometry.pose.pose.position.z - self.ground_z
 
     def services_ready(self):
         return (

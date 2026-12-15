@@ -1,4 +1,3 @@
-import time
 from functools import partial
 from typing import TYPE_CHECKING
 
@@ -10,6 +9,7 @@ from .handler import FlightStateHandler
 if TYPE_CHECKING:
     from ..flight_test_node import FlightTestNode
 
+
 class TakingOffHandler(FlightStateHandler):
     def handle(self, node: "FlightTestNode") -> None:
         if not node.request_in_progress:
@@ -17,12 +17,14 @@ class TakingOffHandler(FlightStateHandler):
 
     def call_takeoff(self, node: "FlightTestNode") -> None:
         node.request_in_progress = True
+        # Запам'ятовуємо висоту землі до зльоту
+        node.ground_z = node.odometry.pose.pose.position.z
         request = Takeoff.Request()
-        request.alt = float(node.TAKEOFF_ALTITUDE)
+        request.alt = float(node.takeoff_altitude)
         future = node.takeoff_client.call_async(request)
         future.add_done_callback(partial(self.takeoff_callback, node))
         node.get_logger().info(
-            f"Requesting takeoff to {node.TAKEOFF_ALTITUDE:.1f} m"
+            f"Requesting takeoff to {node.takeoff_altitude:.1f} m"
         )
 
     def takeoff_callback(self, node: "FlightTestNode", future) -> None:
@@ -37,9 +39,8 @@ class TakingOffHandler(FlightStateHandler):
             node.fail("ArduPilot rejected the takeoff request")
             return
 
-        node.get_logger().info("Takeoff command accepted")
         node.get_logger().info(
-            f"Hovering for {node.HOVER_DURATION:.1f} seconds"
+            "Takeoff command accepted, waiting for target altitude"
         )
-        node.hover_started_at = time.monotonic()
+        node.takeoff_started_at = node.now_sec()
         node.state = FlightState.HOVERING

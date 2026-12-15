@@ -18,5 +18,5 @@ HANDLERS: dict[FlightState, FlightStateHandler] = {
     FlightState.HOVERING: HoveringHandler(),
     FlightState.LANDING: LandingHandler(),
     FlightState.WAITING_FOR_LANDING: WaitingForLandingHandler(),
-    
+
 }
