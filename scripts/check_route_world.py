@@ -6,6 +6,7 @@
 планувальником з mission_params.yaml на повністю відомій карті.
 
     python3 scripts/check_route_world.py [x0 y0] [--world maze.sdf]
+        [--obstacle X Y [R]] ...   # перешкоди spawn_obstacle.sh (циліндр, R=0.3)
 """
 import argparse
 import os
@@ -16,7 +17,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'fpv_coursework'))
 
-from fpv_coursework.mapping.sdf_world import distance_to_walls, load_walls, world_map  # noqa
+from fpv_coursework.mapping.sdf_world import Circle, distance_to_walls, load_walls, world_map  # noqa
 from fpv_coursework.mission.route import load_route  # noqa
 from fpv_coursework.planning.map_planner import MapPathPlanner, MapPlanningConfig  # noqa
 from fpv_coursework.planning.registry import create_planner  # noqa
@@ -38,10 +39,10 @@ def planner_from_yaml():
     return MapPathPlanner(planner, config), config.safety_margin
 
 
-def check(start, world_file, verbose=True):
+def check(start, world_file, verbose=True, obstacles=()):
     """Повертає True, якщо всі точки далі за відступ і всі сегменти мають шлях."""
     with open(world_file) as f:
-        walls = load_walls(f.read())
+        walls = load_walls(f.read()) + [Circle(*o) for o in obstacles]
     route = load_route(os.path.join(CONFIG, 'route_r03.yaml'))
     planner, margin = planner_from_yaml()
     wmap = world_map(walls, (-11.0, -11.0, 11.0, 11.0))
@@ -49,7 +50,8 @@ def check(start, world_file, verbose=True):
     ok = True
     total = 0.0
     log = print if verbose else (lambda *a: None)
-    log(f'Світ {os.path.basename(world_file)}: {len(walls)} стін; старт ({start[0]:.2f}; '
+    log(f'Світ {os.path.basename(world_file)}: {len(walls)} стін і перешкод; '
+        f'старт ({start[0]:.2f}; '
         f'{start[1]:.2f}); {planner.planner.name}, відступ {margin} м')
     log('| Точка | x | y | до стіни, м | шлях від попередньої, м | повороти | невідомих |')
     log('|---|---|---|---|---|---|---|')
@@ -79,10 +81,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('start', nargs='*', type=float, default=[2.0, 4.5])
     parser.add_argument('--world', default=DEFAULT_WORLD)
+    parser.add_argument('--obstacle', nargs='+', type=float, action='append', default=[],
+                        metavar='X Y [R]', help='циліндр-перешкода (R типово 0.3 м)')
     args = parser.parse_args()
     if len(args.start) != 2:
         parser.error('start: x0 y0')
-    sys.exit(0 if check(args.start, args.world) else 1)
+    obstacles = []
+    for o in args.obstacle:
+        if len(o) not in (2, 3):
+            parser.error('--obstacle X Y [R]')
+        obstacles.append((o[0], o[1], o[2] if len(o) == 3 else 0.3))
+    sys.exit(0 if check(args.start, args.world, obstacles=obstacles) else 1)
 
 
 if __name__ == '__main__':

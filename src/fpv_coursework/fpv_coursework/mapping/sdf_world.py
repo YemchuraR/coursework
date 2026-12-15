@@ -38,6 +38,29 @@ class Box:
         oy = max(abs(ly) - self.size_y / 2.0, 0.0)
         return math.hypot(ox, oy)
 
+    def distance_array(self, px: np.ndarray, py: np.ndarray) -> np.ndarray:
+        c, s = math.cos(self.yaw), math.sin(self.yaw)
+        dx, dy = px - self.x, py - self.y
+        lx, ly = c * dx + s * dy, -s * dx + c * dy
+        ox = np.maximum(np.abs(lx) - self.size_x / 2.0, 0.0)
+        oy = np.maximum(np.abs(ly) - self.size_y / 2.0, 0.0)
+        return np.hypot(ox, oy)
+
+
+@dataclass(frozen=True)
+class Circle:
+    """Вертикальний циліндр (перешкода spawn_obstacle.sh) у площині."""
+
+    x: float
+    y: float
+    radius: float
+
+    def distance(self, px: float, py: float) -> float:
+        return max(math.hypot(px - self.x, py - self.y) - self.radius, 0.0)
+
+    def distance_array(self, px: np.ndarray, py: np.ndarray) -> np.ndarray:
+        return np.maximum(np.hypot(px - self.x, py - self.y) - self.radius, 0.0)
+
 
 def parse_pose(element) -> Pose2D:
     pose = element.find('pose')
@@ -94,12 +117,7 @@ def rasterize(walls: Sequence[Box], geometry: GridGeometry) -> np.ndarray:
     grid = np.full((g.height, g.width), FREE, dtype=np.int16)
     half = g.resolution / 2.0
     for w in walls:
-        c, s = math.cos(w.yaw), math.sin(w.yaw)
-        dx, dy = px - w.x, py - w.y
-        lx, ly = c * dx + s * dy, -s * dx + c * dy
-        ox = np.maximum(np.abs(lx) - w.size_x / 2.0, 0.0)
-        oy = np.maximum(np.abs(ly) - w.size_y / 2.0, 0.0)
-        grid[np.hypot(ox, oy) <= half] = OCCUPIED
+        grid[w.distance_array(px, py) <= half] = OCCUPIED
     return grid
 
 
