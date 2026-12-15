@@ -6,7 +6,10 @@
 #   SIM_GUI=0 ./start_sim.sh              # без вікна Gazebo (найшвидше)
 #   SIM_RVIZ=0 ./start_sim.sh             # без RViz
 #   SIM_SLAM=0 ./start_sim.sh             # без SLAM (немає /map і map -> odom)
-#   ./start_sim.sh iris_maze x:=1.0       # додаткові аргументи для ros2 launch
+#   ./start_sim.sh iris_maze x:=1.0 y:=0  # інша точка старту / аргументи ros2 launch
+#
+# Типовий старт у iris_maze: (6.5; 5.5) - з нього всі точки R03 щонайменше
+# 0.82 м від стін (обґрунтування: docs/world_and_start.md)
 #
 # OpenGL (1 - програмний Mesa llvmpipe, 0 - апаратний):
 #   SIM_SOFTWARE_GL        сервер Gazebo (рендер LiDAR)
@@ -84,6 +87,12 @@ if [ "$SIM_SOFTWARE_GL" = "1" ]; then
     echo "Сервер Gazebo: програмний OpenGL (SIM_SOFTWARE_GL=0 щоб вимкнути)"
 fi
 
+# Типова точка старту для iris_maze, якщо x:=/y:= не задано явно
+SPAWN_ARGS=()
+if [ "$LAUNCH_NAME" = "iris_maze" ] && ! [[ " $* " =~ \ [xy]:= ]]; then
+    SPAWN_ARGS=(x:=6.5 y:=5.5)
+fi
+
 # lidar_dim:=2: плаский LiDAR, тема /scan (LaserScan) для 2D-карти
 run_with_gl "$SIM_SOFTWARE_GL" ros2 launch ardupilot_gz_bringup "${LAUNCH_NAME}.launch.py" \
-    lidar_dim:=2 use_gz_sim_gui:=false rviz:=false "$@"
+    lidar_dim:=2 use_gz_sim_gui:=false rviz:=false "${SPAWN_ARGS[@]}" "$@"

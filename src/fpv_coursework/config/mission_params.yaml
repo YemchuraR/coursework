@@ -9,3 +9,29 @@ flight_test:
     altitude_tolerance: 0.15     # м, допуск досягнення висоти
     altitude_hold_time: 2.0      # с, скільки висота має триматися в допуску
     takeoff_timeout: 30.0        # с, від прийняття команди зльоту до набору висоти
+
+route_planner:
+  ros__parameters:
+    use_sim_time: true
+    # route_file: типово config/route_r03.yaml з пакета
+
+    # Алгоритм (додаток В): варіант 31 - A: A*, 4 сусіди, манхеттенська, вага 1.0
+    # Інші: algorithm: dijkstra; neighbors: 8; heuristic: diagonal|euclidean|zero
+    planner:
+      algorithm: astar
+      neighbors: 4
+      heuristic: manhattan
+      heuristic_weight: 1.0
+
+    safety_margin: 0.5           # м, базовий безпечний відступ варіанта
+    occupied_threshold: 65       # значення OccupancyGrid, з якого клітинка зайнята
+    unknown_cost: 3.0            # вартість невідомої клітинки (вільна = 1)
+    map_padding: 1.0             # м, розширення карти навколо старту й цілей
+
+    # Згладжування (досліджуваний параметр): none | one_pass | until_stable
+    smoothing: until_stable
+
+    waypoint_tolerance: 0.20     # м, допуск досягнення точки (для маркерів)
+    current_waypoint: 0          # індекс поточної точки (0 = P1)
+    preview_route: true          # будувати шлях через усі точки, що лишились
+    replan_period: 2.0           # с (час симуляції)

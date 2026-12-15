@@ -16,17 +16,17 @@
 ## Структура
 
 ```
-scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_tests.sh,
+scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_planner.sh, run_tests.sh,
                          check_system.sh (+ check_scan.py, check_tf.py)
 src/fpv_coursework/      пакет ROS 2 (ament_python)
-  config/                YAML-параметри місії і SLAM, конфіг RViz
+  config/                YAML-параметри місії, планувальника і SLAM, маршрут R03, конфіг RViz
   launch/                launch-файли
   test/                  flake8 / pep257
   fpv_coursework/
     handlers/            обробники станів польоту (з лаби 2)
     mission/ planning/ mapping/ follower/ safety/ telemetry/
 tests/                   модульні тести без симулятора
-docs/                    пояснювальна записка, схеми
+docs/                    обґрунтування рішень, стан роботи, (далі) записка і схеми
 experiments/             сценарії T1–T5 і результати
 ```
 
@@ -73,6 +73,13 @@ colcon build --symlink-install
 ВМ визначається через `systemd-detect-virt`. У VirtualBox RTF ≈ 0,3–0,45.
 Вузли працюють за часом симуляції (`use_sim_time`), тому тайм-аути й частоти не залежать від RTF.
 
+## Світ і точка старту
+
+`iris_maze`, старт (6,5; 5,5) (типово в `start_sim.sh`): з нього всі точки R03
+щонайменше 0,82 м від стін; зі старту (0; 0) точка P4 була б за 0,17 м від стіни.
+Обґрунтування: [docs/world_and_start.md](docs/world_and_start.md).
+Стан роботи: [docs/progress.md](docs/progress.md).
+
 ## Картографування
 
 - LiDAR: 2D, 640 променів, 0,08–10 м, 10 Гц, кадр `base_scan`.
@@ -85,6 +92,29 @@ colcon build --symlink-install
 
 Параметри місії: `src/fpv_coursework/config/mission_params.yaml`
 (після зміни потрібен `colcon build`).
+
+## Планування маршруту
+
+- Маршрут: `config/route_r03.yaml`, зміщення (dx; dy) від фактичного старту,
+  абсолютна точка (x0 - dx; y0 - dy).
+- Алгоритм задається в `mission_params.yaml` (`route_planner.planner.*`):
+  варіант 31 - A* (4 сусіди, манхеттенська евристика, вага 1.0). Інші алгоритми
+  додатка В - тими самими параметрами (`neighbors`, `heuristic`, `heuristic_weight`,
+  `algorithm: dijkstra`); новий алгоритм - клас `GridPlanner` + рядок у `planning/registry.py`.
+- Карта: перешкоди роздуваються на `safety_margin` (0,5 м), невідомі клітинки
+  прохідні з вартістю `unknown_cost`; карта розширюється до старту й усіх точок.
+- Згладжування (`smoothing`): `none` | `one_pass` | `until_stable` -
+  ітеративне видалення вершин з перевіркою, що відрізок не зачіпає заблокованих
+  клітинок (суперпокриття, включно з кутами).
+- Метрики в журналі вузла: довжина (до/після згладжування), повороти,
+  переходи по горизонталі/вертикалі і діагоналі, розгорнуті клітинки, час, мс.
+
+```bash
+./scripts/run_planner.sh                      # шлях до P1 і ланцюжок через усі точки
+./scripts/run_planner.sh smoothing:=one_pass
+```
+
+Теми: `/planned_path`, `/route_preview` (nav_msgs/Path), `/route_markers`, `/planner/status`.
 
 ## Тести
 

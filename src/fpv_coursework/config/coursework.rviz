@@ -1,5 +1,5 @@
 # Конфіг RViz курсової: на основі ardupilot_gz_bringup/rviz/iris_with_lidar.rviz
-# + карта /map (slam_toolbox), Fixed Frame = map
+# + карта /map (slam_toolbox), шлях і маршрут планувальника, Fixed Frame = map
 Panels:
 - Class: rviz_common/Displays
   Help Height: 0
@@ -51,6 +51,75 @@ Visualization Manager:
       Reliability Policy: Reliable
       Value: /map_updates
     Use Timestamp: false
+    Value: true
+  - Alpha: 1
+    Buffer Length: 1
+    Class: rviz_default_plugins/Path
+    Color: 52; 101; 164
+    Enabled: true
+    Head Diameter: 0.3
+    Head Length: 0.2
+    Length: 0.3
+    Line Style: Billboards
+    Line Width: 0.04
+    Name: Route preview
+    Offset:
+      X: 0
+      Y: 0
+      Z: 0.05
+    Pose Color: 52; 101; 164
+    Pose Style: None
+    Radius: 0.03
+    Shaft Diameter: 0.1
+    Shaft Length: 0.1
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      Filter size: 10
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /route_preview
+    Value: true
+  - Alpha: 1
+    Buffer Length: 1
+    Class: rviz_default_plugins/Path
+    Color: 0; 200; 80
+    Enabled: true
+    Head Diameter: 0.3
+    Head Length: 0.2
+    Length: 0.3
+    Line Style: Billboards
+    Line Width: 0.08
+    Name: Planned path
+    Offset:
+      X: 0
+      Y: 0
+      Z: 0.05
+    Pose Color: 0; 200; 80
+    Pose Style: None
+    Radius: 0.03
+    Shaft Diameter: 0.1
+    Shaft Length: 0.1
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      Filter size: 10
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /planned_path
+    Value: true
+  - Class: rviz_default_plugins/MarkerArray
+    Enabled: true
+    Name: Route waypoints
+    Namespaces:
+      labels: true
+      waypoints: true
+    Topic:
+      Depth: 1
+      Durability Policy: Transient Local
+      History Policy: Keep Last
+      Reliability Policy: Reliable
+      Value: /route_markers
     Value: true
   - Class: rviz_common/Group
     Displays:
