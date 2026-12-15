@@ -26,6 +26,10 @@
 
 flight_test:
   ros__parameters:
+    # Перевірка готовності: повтор, поки EKF не готовий (час симуляції)
+    prearm_retry_period: 3.0     # с між спробами pre-arm
+    prearm_timeout: 120.0        # с, після цього - помилка
+
     # Зліт
     takeoff_altitude: 2.0        # м, висота зльоту над точкою старту
     altitude_tolerance: 0.15     # м, допуск досягнення висоти

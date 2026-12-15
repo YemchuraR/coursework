@@ -41,6 +41,11 @@ class FlightTestNode(Node):
             "altitude_hold_time", 2.0).value
         self.takeoff_timeout = self.declare_parameter(
             "takeoff_timeout", 30.0).value
+        # Pre-arm одразу після старту SITL часто не проходить (EKF не готовий)
+        self.prearm_retry_period = self.declare_parameter(
+            "prearm_retry_period", 3.0).value
+        self.prearm_timeout = self.declare_parameter(
+            "prearm_timeout", 120.0).value
 
         self.status_subscription = self.create_subscription(
             Status,
