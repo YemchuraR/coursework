@@ -68,7 +68,5 @@ class HoveringHandler(FlightStateHandler):
             f"Target altitude reached: {altitude:.2f} m "
             f"(error {error:.2f} m) in {elapsed:.1f} s"
         )
-        # TODO: перехід у FLYING, коли буде path follower.
-        # Поки що одразу посадка, щоб перевірити повний цикл (етап 5, Т1).
-        node.get_logger().info("No path follower yet, starting landing")
-        node.state = FlightState.LANDING
+        node.get_logger().info("Starting route")
+        node.state = FlightState.FLYING

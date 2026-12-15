@@ -1,0 +1,93 @@
+# Етап 8: перша повна місія, старт (6,5; 5,5), 2026-12-15 15:16. Код до виправлення частоти перепланування.
+# Результат: P1 досягнуто (похибка 0.045 м); P2 відхилено (ціль 0.40 м від стіни < 0.5 м); через 10 с - посадка (FR-12).
+[INFO] [launch]: All log files can be found below /home/vboxuser/.ros/log/2026-12-15-15-16-04-983568-ubuntu-drones-47664
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [mission-1]: process started with pid [47672]
+[mission-1] [INFO] [1797340566.815499622] [flight_test]: Route R03: 5 waypoints from /home/vboxuser/coursework/install/fpv_coursework/share/fpv_coursework/config/route_r03.yaml
+[mission-1] [INFO] [1797340566.823785295] [flight_test]: Planner A*(n=4, h=manhattan, w=1), safety margin 0.50 m, unknown cost 3, smoothing until_stable
+[mission-1] [INFO] [1797340566.847742767] [flight_test]: Flight test node started
+[mission-1] [INFO] [1797340566.848737218] [flight_test]: Takeoff altitude 2.00 m (+/- 0.15 m), timeout 30 s
+[mission-1] [INFO] [1797340566.850174964] [flight_test]: Waiting for ArduPilot and ROS services...
+[mission-1] [INFO] [1797340569.424558324] [flight_test]: ArduPilot, services and odometry are available
+[mission-1] [INFO] [1797340570.474537527] [flight_test]: Running pre-arm check
+[mission-1] [INFO] [1797340570.501581506] [flight_test]: Pre-arm check passed: Vehicle is Armable
+[mission-1] [INFO] [1797340571.512856361] [flight_test]: Requesting flight mode 4
+[mission-1] [INFO] [1797340571.549568075] [flight_test]: GUIDED mode enabled
+[mission-1] [INFO] [1797340571.832502541] [flight_test]: Requesting motor arming
+[mission-1] [INFO] [1797340571.882835405] [flight_test]: Motors armed
+[mission-1] [INFO] [1797340572.118887375] [flight_test]: Requesting takeoff to 2.0 m
+[mission-1] [INFO] [1797340572.146452638] [flight_test]: Takeoff command accepted, waiting for target altitude
+[mission-1] [INFO] [1797340572.436624899] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797340575.646045411] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797340582.623934705] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797340591.840941269] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797340598.438759043] [flight_test]: Altitude: 0.47 / 2.00 m
+[mission-1] [INFO] [1797340605.649611782] [flight_test]: Altitude: 1.66 / 2.00 m
+[mission-1] [INFO] [1797340613.612815641] [flight_test]: Altitude: 2.04 / 2.00 m
+[mission-1] [INFO] [1797340620.732227727] [flight_test]: Altitude: 1.99 / 2.00 m
+[mission-1] [INFO] [1797340622.268848916] [flight_test]: Target altitude reached: 1.99 m (error 0.01 m) in 7.4 s
+[mission-1] [INFO] [1797340622.270376637] [flight_test]: Starting route
+[mission-1] [INFO] [1797340622.512720545] [flight_test]: Mission R03: start (x0; y0) = (6.50; 5.50)
+[mission-1] [INFO] [1797340622.514302025] [flight_test]:   P1: (1.90; 4.10)
+[mission-1] [INFO] [1797340622.514818943] [flight_test]:   P2: (-0.50; 5.00)
+[mission-1] [INFO] [1797340622.516298135] [flight_test]:   P3: (-1.70; 5.60)
+[mission-1] [INFO] [1797340622.517086774] [flight_test]:   P4: (0.10; 6.90)
+[mission-1] [INFO] [1797340622.518553913] [flight_test]:   P5: (1.90; 5.90)
+[mission-1] [INFO] [1797340622.658566158] [flight_test]: Path to P1: 10.52 m, 3 turns, 19975 cells expanded, 138.2 ms
+[mission-1] [INFO] [1797340622.660749913] [flight_test]: -> P1: position (6.50; 5.50), to goal 4.81 m, path 10.52 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340625.558464457] [flight_test]: -> P1: position (6.51; 5.25), to goal 4.75 m, path 10.26 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340628.675539457] [flight_test]: -> P1: position (6.51; 4.51), to goal 4.63 m, path 9.20 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340631.298629540] [flight_test]: -> P1: position (6.39; 3.87), to goal 4.50 m, path 8.55 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340634.419408618] [flight_test]: -> P1: position (6.10; 3.19), to goal 4.30 m, path 7.91 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340637.624672279] [flight_test]: -> P1: position (5.87; 2.52), to goal 4.27 m, path 7.21 m, speed 0.60 m/s
+[mission-1] [INFO] [1797340646.483919102] [flight_test]: -> P1: position (5.67; 1.97), to goal 4.34 m, path 7.42 m, speed 0.30 m/s
+[mission-1] [INFO] [1797340653.940029624] [flight_test]: -> P1: position (5.53; 1.71), to goal 4.35 m, path 7.08 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340662.714866276] [flight_test]: -> P1: position (5.01; 1.53), to goal 4.03 m, path 5.79 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340671.592796602] [flight_test]: -> P1: position (4.23; 1.45), to goal 3.53 m, path 5.02 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340681.339757366] [flight_test]: -> P1: position (3.56; 1.47), to goal 3.10 m, path 3.10 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340691.505398920] [flight_test]: -> P1: position (2.99; 1.80), to goal 2.55 m, path 2.55 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340701.405468957] [flight_test]: -> P1: position (2.69; 2.46), to goal 1.82 m, path 1.82 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340710.306409357] [flight_test]: -> P1: position (2.36; 3.05), to goal 1.15 m, path 1.15 m, speed 0.70 m/s
+[mission-1] [INFO] [1797340718.331014756] [flight_test]: -> P1: position (2.07; 3.66), to goal 0.47 m, path 0.47 m, speed 0.38 m/s
+[mission-1] [INFO] [1797340723.426696097] [flight_test]: P1 reached (distance 0.17 m), holding 1.0 s
+[mission-1] [INFO] [1797340733.420849608] [flight_test]: P1 done: target (1.90; 4.10), actual (1.92; 4.06), error 0.045 m, segment 15.9 s
+[mission-1] [ERROR] [1797340734.615094650] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340736.774128260] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340739.770956628] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340741.827779524] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340744.965023177] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340746.980997922] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340749.117006830] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340751.422221793] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340754.376936498] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340756.700829135] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340758.960555138] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340761.816757119] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340763.986805450] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340766.186626898] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340768.939002246] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340771.005701916] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340773.857549421] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340776.225346371] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340778.336590136] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340781.228530690] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340783.888563718] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340787.000750068] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340789.753543353] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340792.914196498] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340795.360834642] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340797.843623734] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340800.251626115] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340802.564137235] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340805.438787238] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340809.205337798] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340811.257970500] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340813.418979614] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340815.533621148] [flight_test]: No path to P2: goal (-0.50; 5.00) is closer to an obstacle than the safety margin
+[mission-1] [ERROR] [1797340817.189348078] [flight_test]: Mission aborted: no path to P2 for 10 s; landing
+[mission-1] [INFO] [1797340817.479070926] [flight_test]: Requesting flight mode 9
+[mission-1] [INFO] [1797340817.533595727] [flight_test]: LAND mode enabled
+[mission-1] [INFO] [1797340884.308840295] [flight_test]: Landing completed
+[mission-1] [INFO] [1797340884.321696101] [flight_test]: Final altitude above start point: 0.00 m
+[mission-1] [INFO] [1797340884.325402273] [flight_test]: Flight test completed successfully
+[INFO] [mission-1]: process has finished cleanly [pid 47672]

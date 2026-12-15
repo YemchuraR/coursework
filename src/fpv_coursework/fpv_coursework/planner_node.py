@@ -12,12 +12,10 @@
     /route_markers     (pub) контрольні точки і старт для RViz
     /planner/status    (pub) 'ok' або статус помилки з поясненням (FR-12)
 """
-import os
 import signal
 import time
 from typing import List, Optional, Tuple
 
-from ament_index_python.packages import get_package_share_directory
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import OccupancyGrid, Path
 import rclpy
@@ -29,13 +27,8 @@ from std_msgs.msg import String
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
-from .mapping.grid import GridGeometry
-from .mapping.inflation import grid_from_data
-from .mapping.planning_grid import build_planning_grid
-from .mission.route import load_route
 from .planning.base import PlanResult
-from .planning.registry import create_planner
-from .planning.service import plan_path
+from .ros_params import declare_map_planner, declare_route
 
 Point = Tuple[float, float]
 
@@ -48,31 +41,15 @@ class RoutePlannerNode(Node):
 
     def __init__(self):
         super().__init__('route_planner')
-        default_route = os.path.join(
-            get_package_share_directory('fpv_coursework'), 'config', 'route_r03.yaml')
-
         p = self.declare_parameter
-        self.route_file = p('route_file', default_route).value
         self.map_frame = p('map_frame', 'map').value
         self.base_frame = p('base_frame', 'base_link').value
-        self.algorithm = p('planner.algorithm', 'astar').value
-        self.neighbors = p('planner.neighbors', 4).value
-        self.heuristic = p('planner.heuristic', 'manhattan').value
-        self.heuristic_weight = p('planner.heuristic_weight', 1.0).value
-        self.safety_margin = p('safety_margin', 0.5).value
-        self.occupied_threshold = p('occupied_threshold', 65).value
-        self.unknown_cost = p('unknown_cost', 3.0).value
-        self.smoothing = p('smoothing', 'until_stable').value
-        self.map_padding = p('map_padding', 1.0).value
         self.current_waypoint = p('current_waypoint', 0).value
         self.preview_route = p('preview_route', True).value
         self.replan_period = p('replan_period', 2.0).value
         self.waypoint_tolerance = p('waypoint_tolerance', 0.2).value
-
-        self.planner = create_planner(
-            self.algorithm, neighbors=self.neighbors, heuristic=self.heuristic,
-            heuristic_weight=self.heuristic_weight)
-        self.route = load_route(self.route_file)
+        self.route = declare_route(self)
+        self.map_planner = declare_map_planner(self)
 
         self.map_msg: Optional[OccupancyGrid] = None
         self.start: Optional[Point] = None
@@ -87,12 +64,6 @@ class RoutePlannerNode(Node):
         self.marker_pub = self.create_publisher(MarkerArray, '/route_markers', LATCHED)
         self.status_pub = self.create_publisher(String, '/planner/status', LATCHED)
         self.create_timer(self.replan_period, self.replan)
-
-        self.get_logger().info(
-            f'Route {self.route.name}: {len(self.route)} waypoints from {self.route_file}')
-        self.get_logger().info(
-            f'Planner {self.planner.name}, safety margin {self.safety_margin:.2f} m, '
-            f'unknown cost {self.unknown_cost:g}, smoothing {self.smoothing}')
 
     # --- вхідні дані ---
 
@@ -124,13 +95,7 @@ class RoutePlannerNode(Node):
             return
 
         t0 = time.perf_counter()
-        info = self.map_msg.info
-        geometry = GridGeometry.from_map_info(info)
-        values = grid_from_data(self.map_msg.data, info.width, info.height)
-        grid = build_planning_grid(
-            values, geometry, self.safety_margin, self.unknown_cost,
-            self.occupied_threshold, include_points=[position] + self.waypoints,
-            padding=self.map_padding)
+        grid = self.map_planner.build_grid(self.map_msg, [position] + self.waypoints)
         grid_ms = (time.perf_counter() - t0) * 1000.0
 
         targets = self.waypoints[self.current_waypoint:]
@@ -140,9 +105,8 @@ class RoutePlannerNode(Node):
         results = []
         for offset, goal in enumerate(targets):
             index = self.current_waypoint + offset
-            result = plan_path(self.planner, grid, segment_start, goal, self.smoothing)
             # Час планування включає підготовку карти (розділ 10 методички)
-            result.metrics.planning_time_ms += grid_ms
+            result = self.map_planner.plan(grid, segment_start, goal, grid_ms)
             self.log_result(index, segment_start, goal, result)
             results.append(result)
             if not result.ok:

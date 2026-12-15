@@ -36,7 +36,7 @@ export SDF_PATH=$SDF_PATH:$GZ_SIM_RESOURCE_PATH
 if [ -f "$COURSEWORK_DIR/install/setup.$SHELL_EXT" ]; then
    source "$COURSEWORK_DIR/install/setup.$SHELL_EXT"
    # Встановлені файли - копії: після зміни коду/конфігів потрібен colcon build
-   _newest() { find "$1" -type f -not -path '*/__pycache__/*' -printf '%T@\n' 2>/dev/null | sort -n | tail -1; }
+   _newest() { find "$1" -type f -not -path '*/__pycache__/*' -not -path '*/.*' -printf '%T@\n' 2>/dev/null | sort -n | tail -1; }
    _src_time=$(_newest "$COURSEWORK_DIR/src/fpv_coursework")
    _install_time=$(_newest "$COURSEWORK_DIR/install/fpv_coursework")
    if [ -n "$_src_time" ] && [ -n "$_install_time" ] && \

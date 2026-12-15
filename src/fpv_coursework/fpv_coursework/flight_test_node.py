@@ -1,10 +1,20 @@
-from rclpy.node import Node
-from nav_msgs.msg import Odometry
-from std_srvs.srv import Trigger
 from ardupilot_msgs.msg import Status
 from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
+from geometry_msgs.msg import PoseStamped, TwistStamped
+from nav_msgs.msg import OccupancyGrid, Odometry, Path
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.time import Time
+from std_srvs.srv import Trigger
+from tf2_ros import Buffer, TransformException, TransformListener
+
 from .flight_state import FlightState
+from .follower.path_follower import FollowerConfig
 from .handlers import HANDLERS
+from .ros_params import declare_map_planner, declare_route
+
+LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                     reliability=ReliabilityPolicy.RELIABLE)
 
 
 class FlightTestNode(Node):
@@ -60,7 +70,35 @@ class FlightTestNode(Node):
             Takeoff,
             "/ap/v1/experimental/takeoff",
         )
-        self.timer = self.create_timer(0.2, self.control_loop)
+        # Місія (етап 8): маршрут, планування, виконання шляху
+        p = self.declare_parameter
+        self.control_period = p('control_period', 0.1).value
+        self.map_frame = p('map_frame', 'map').value
+        self.base_frame = p('base_frame', 'base_link').value
+        self.waypoint_hold_time = p('waypoint_hold_time', 1.0).value
+        self.replan_period = p('replan_period', 2.0).value
+        self.no_path_timeout = p('no_path_timeout', 10.0).value
+        self.position_timeout = p('position_timeout', 2.0).value
+        self.follower_config = FollowerConfig(
+            max_speed=p('max_speed', 0.7).value,
+            speed_gain=p('speed_gain', 0.8).value,
+            goal_tolerance=p('waypoint_tolerance', 0.2).value,
+            vertex_tolerance=p('vertex_tolerance', 0.3).value,
+            corner_speed=p('corner_speed', 0.3).value,
+            corner_radius=p('corner_radius', 0.5).value,
+        )
+        self.route = declare_route(self)
+        self.map_planner = declare_map_planner(self)
+        self.route_start = None
+        self.map_msg = None
+
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
+        self.create_subscription(OccupancyGrid, '/map', self.map_callback, LATCHED)
+        self.cmd_vel_publisher = self.create_publisher(TwistStamped, '/ap/v1/cmd_vel', 10)
+        self.path_publisher = self.create_publisher(Path, '/planned_path', LATCHED)
+
+        self.timer = self.create_timer(self.control_period, self.control_loop)
         self.get_logger().info("Flight test node started")
         self.get_logger().info(
             f"Takeoff altitude {self.takeoff_altitude:.2f} m "
@@ -74,6 +112,42 @@ class FlightTestNode(Node):
 
     def odometry_callback(self, message):
         self.odometry = message
+
+    def map_callback(self, message):
+        self.map_msg = message
+
+    def map_position(self):
+        """Позиція (x, y) у кадрі карти або None, якщо TF ще немає."""
+        try:
+            t = self.tf_buffer.lookup_transform(self.map_frame, self.base_frame, Time())
+        except TransformException as error:
+            self.get_logger().warning(
+                f'No transform {self.map_frame} -> {self.base_frame}: {error}',
+                throttle_duration_sec=5.0)
+            return None
+        return t.transform.translation.x, t.transform.translation.y
+
+    def send_velocity(self, vx, vy):
+        """Горизонтальна швидкість у кадрі карти (ENU), вертикальна = 0."""
+        message = TwistStamped()
+        message.header.stamp = self.get_clock().now().to_msg()
+        message.header.frame_id = self.map_frame
+        message.twist.linear.x = float(vx)
+        message.twist.linear.y = float(vy)
+        self.cmd_vel_publisher.publish(message)
+
+    def publish_path(self, points):
+        path = Path()
+        path.header.frame_id = self.map_frame
+        path.header.stamp = self.get_clock().now().to_msg()
+        for x, y in points:
+            pose = PoseStamped()
+            pose.header = path.header
+            pose.pose.position.x = float(x)
+            pose.pose.position.y = float(y)
+            pose.pose.orientation.w = 1.0
+            path.poses.append(pose)
+        self.path_publisher.publish(path)
 
     def now_sec(self):
         """Поточний час вузла, с (час симуляції при use_sim_time)."""

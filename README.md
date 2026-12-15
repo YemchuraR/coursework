@@ -116,6 +116,21 @@ colcon build --symlink-install
 
 Теми: `/planned_path`, `/route_preview` (nav_msgs/Path), `/route_markers`, `/planner/status`.
 
+## Виконання маршруту (етап 8)
+
+`./scripts/run_mission.sh`: зліт -> P1 ... P5 -> посадка.
+
+- `mission/mission_manager.py`: поточна точка, фіксація похибки (формула 8), перемикання.
+- `follower/path_follower.py`: швидкість v = `speed_gain` x відстань до точки вздовж
+  шляху, не більше `max_speed` (0,7 м/с); сповільнення перед поворотами;
+  допуск `waypoint_tolerance` (0,20 м).
+- `handlers/flying.py`: план (A* за `/map`) -> рух -> нульова команда й утримання
+  `waypoint_hold_time` -> фіксація -> наступна точка; перепланування кожні `replan_period`;
+  посадка, якщо немає позиції (`position_timeout`) або шляху (`no_path_timeout`).
+- Спільні параметри обох вузлів - секція `/**` у `mission_params.yaml`.
+- Під час місії шлях публікує вузол місії (`/planned_path`); `run_planner.sh`
+  (попередній перегляд) одночасно не запускати.
+
 ## Тести
 
 ```bash

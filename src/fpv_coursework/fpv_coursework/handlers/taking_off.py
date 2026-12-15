@@ -19,6 +19,8 @@ class TakingOffHandler(FlightStateHandler):
         node.request_in_progress = True
         # Запам'ятовуємо висоту землі до зльоту
         node.ground_z = node.odometry.pose.pose.position.z
+        # Фактичне початкове положення (x0; y0) для маршруту - у кадрі карти
+        node.route_start = node.map_position()
         request = Takeoff.Request()
         request.alt = float(node.takeoff_altitude)
         future = node.takeoff_client.call_async(request)

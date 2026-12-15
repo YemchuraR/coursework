@@ -1,16 +1,6 @@
 # Параметри місії (варіант 31). Змінюються без зміни коду (NFR-2).
-flight_test:
-  ros__parameters:
-    # Час симуляції з /clock: тайм-аути не залежать від RTF Gazebo
-    use_sim_time: true
-
-    # Зліт
-    takeoff_altitude: 2.0        # м, висота зльоту над точкою старту
-    altitude_tolerance: 0.15     # м, допуск досягнення висоти
-    altitude_hold_time: 2.0      # с, скільки висота має триматися в допуску
-    takeoff_timeout: 30.0        # с, від прийняття команди зльоту до набору висоти
-
-route_planner:
+# Спільні параметри обох вузлів (flight_test і route_planner)
+/**:
   ros__parameters:
     use_sim_time: true
     # route_file: типово config/route_r03.yaml з пакета
@@ -31,7 +21,29 @@ route_planner:
     # Згладжування (досліджуваний параметр): none | one_pass | until_stable
     smoothing: until_stable
 
-    waypoint_tolerance: 0.20     # м, допуск досягнення точки (для маркерів)
+    waypoint_tolerance: 0.20     # м, допуск досягнення точки
+    replan_period: 2.0           # с (час симуляції), перепланування шляху
+
+flight_test:
+  ros__parameters:
+    # Зліт
+    takeoff_altitude: 2.0        # м, висота зльоту над точкою старту
+    altitude_tolerance: 0.15     # м, допуск досягнення висоти
+    altitude_hold_time: 2.0      # с, скільки висота має триматися в допуску
+    takeoff_timeout: 30.0        # с, від прийняття команди зльоту до набору висоти
+
+    # Виконання маршруту (етап 8)
+    control_period: 0.1          # с, частота команд швидкості 10 Гц
+    max_speed: 0.7               # м/с, базова гранична швидкість варіанта
+    speed_gain: 0.8              # 1/с, v = gain * відстань до точки (вздовж шляху)
+    vertex_tolerance: 0.30       # м, проміжну вершину шляху пройдено
+    corner_speed: 0.30           # м/с, швидкість на повороті шляху
+    corner_radius: 0.50          # м, з якої відстані до повороту обмежувати швидкість
+    waypoint_hold_time: 1.0      # с, нульова команда на точці перед фіксацією
+    no_path_timeout: 10.0        # с без шляху -> посадка (FR-12)
+    position_timeout: 2.0        # с без позиції (TF) -> посадка (FR-12)
+
+route_planner:
+  ros__parameters:
     current_waypoint: 0          # індекс поточної точки (0 = P1)
     preview_route: true          # будувати шлях через усі точки, що лишились
-    replan_period: 2.0           # с (час симуляції)
