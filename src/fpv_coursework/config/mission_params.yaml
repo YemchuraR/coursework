@@ -47,6 +47,19 @@ flight_test:
     no_path_timeout: 10.0        # с без шляху -> посадка (FR-12)
     position_timeout: 2.0        # с без позиції (TF) -> посадка (FR-12)
 
+    # Реакція на нову перешкоду (етап 9: п. 8.4, FR-9, FR-10)
+    scan_topic: /scan
+    scan_timeout: 2.0            # с без скану LiDAR -> посадка (FR-12)
+    blocking_distance: 0.30      # м, точка перешкоди ближче до шляху = блокування
+                                 # (менше відступу 0,5 м: стіни біля шляху не блокують)
+    blockage_lookahead: 5.0      # м уздовж шляху попереду, що перевіряється
+    blockage_min_points: 3       # мінімум точок перешкоди (захист від шуму)
+    critical_distance: 0.40      # м, FR-10: зупинка, якщо LiDAR бачить ближче
+    critical_half_angle_deg: 30.0  # град, сектор навколо напрямку руху
+    blocked_wait_time: 1.0       # с очікування після зупинки перед переплануванням
+    blocked_timeout: 15.0        # с без коректного шляху після блокування -> посадка
+    use_lidar_in_planning: true  # поточний скан як перешкоди в сітці планування
+
 route_planner:
   ros__parameters:
     current_waypoint: 0          # індекс поточної точки (0 = P1)

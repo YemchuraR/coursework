@@ -8,6 +8,8 @@ from dataclasses import dataclass
 import time
 from typing import Iterable, Tuple
 
+import numpy as np
+
 from ..mapping.grid import GridGeometry
 from ..mapping.inflation import grid_from_data
 from ..mapping.planning_grid import build_planning_grid, PlanningGrid
@@ -33,14 +35,15 @@ class MapPathPlanner:
         self.planner = planner
         self.config = config
 
-    def build_grid(self, map_msg, include_points: Iterable[Point]) -> PlanningGrid:
+    def build_grid(self, map_msg, include_points: Iterable[Point],
+                   obstacle_points: Iterable[Point] = ()) -> PlanningGrid:
         info = map_msg.info
         geometry = GridGeometry.from_map_info(info)
         values = grid_from_data(map_msg.data, info.width, info.height)
         cfg = self.config
         return build_planning_grid(values, geometry, cfg.safety_margin, cfg.unknown_cost,
                                    cfg.occupied_threshold, include_points=include_points,
-                                   padding=cfg.map_padding)
+                                   padding=cfg.map_padding, obstacle_points=obstacle_points)
 
     def plan(self, grid: PlanningGrid, start: Point, goal: Point,
              grid_time_ms: float = 0.0) -> PlanResult:
@@ -49,8 +52,19 @@ class MapPathPlanner:
         result.metrics.planning_time_ms += grid_time_ms
         return result
 
-    def plan_on_map(self, map_msg, start: Point, goal: Point) -> PlanResult:
-        """Повний цикл: сітка з карти + пошук (час планування включає обидва)."""
+    def plan_on_map(self, map_msg, start: Point, goal: Point,
+                    obstacle_points: Iterable[Point] = ()) -> PlanResult:
+        """Повний цикл: сітка з карти (+ точки LiDAR) + пошук; час включає обидва."""
         t0 = time.perf_counter()
-        grid = self.build_grid(map_msg, [start, goal])
+        grid = self.build_grid(map_msg, [start, goal], obstacle_points)
         return self.plan(grid, start, goal, (time.perf_counter() - t0) * 1000.0)
+
+    def occupied_points(self, map_msg) -> np.ndarray:
+        """Центри зайнятих клітинок карти, (N, 2) у світових координатах."""
+        info = map_msg.info
+        geometry = GridGeometry.from_map_info(info)
+        values = grid_from_data(map_msg.data, info.width, info.height)
+        rows, cols = np.nonzero(values >= self.config.occupied_threshold)
+        res = geometry.resolution
+        return np.column_stack((geometry.origin_x + (cols + 0.5) * res,
+                                geometry.origin_y + (rows + 0.5) * res))

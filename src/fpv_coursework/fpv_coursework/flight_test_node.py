@@ -1,9 +1,13 @@
 from ardupilot_msgs.msg import Status
 from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
 from geometry_msgs.msg import PoseStamped, TwistStamped
+import math
+
 from nav_msgs.msg import OccupancyGrid, Odometry, Path
+import numpy as np
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import LaserScan
 from rclpy.time import Time
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
@@ -11,6 +15,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from .flight_state import FlightState
 from .follower.path_follower import FollowerConfig
 from .handlers import HANDLERS
+from .obstacles.blockage import BlockageConfig, scan_to_points
 from .ros_params import declare_map_planner, declare_route
 
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
@@ -94,6 +99,24 @@ class FlightTestNode(Node):
         )
         self.route = declare_route(self)
         self.map_planner = declare_map_planner(self)
+
+        # Реакція на перешкоди (етап 9: п. 8.4, FR-9, FR-10)
+        self.blockage_config = BlockageConfig(
+            blocking_distance=p('blocking_distance', 0.30).value,
+            lookahead=p('blockage_lookahead', 5.0).value,
+            min_points=p('blockage_min_points', 3).value,
+            critical_distance=p('critical_distance', 0.40).value,
+            critical_half_angle=math.radians(p('critical_half_angle_deg', 30.0).value),
+        )
+        self.blocked_wait_time = p('blocked_wait_time', 1.0).value
+        self.blocked_timeout = p('blocked_timeout', 15.0).value
+        self.scan_timeout = p('scan_timeout', 2.0).value
+        self.use_lidar_in_planning = p('use_lidar_in_planning', True).value
+        self.scan = None
+        self.scan_received_at = None
+        self._scan_cache = None   # (scan, points, pose)
+        self._map_cache = None    # (map, points)
+
         self.route_start = None
         # Причина аварійного завершення (None - місія виконана); див. abort()
         self.abort_reason = None
@@ -102,6 +125,8 @@ class FlightTestNode(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.create_subscription(OccupancyGrid, '/map', self.map_callback, LATCHED)
+        self.create_subscription(LaserScan, p('scan_topic', '/scan').value,
+                                 self.scan_callback, qos_profile_sensor_data)
         self.cmd_vel_publisher = self.create_publisher(TwistStamped, '/ap/v1/cmd_vel', 10)
         self.path_publisher = self.create_publisher(Path, '/planned_path', LATCHED)
 
@@ -122,6 +147,50 @@ class FlightTestNode(Node):
 
     def map_callback(self, message):
         self.map_msg = message
+
+    def scan_callback(self, message):
+        self.scan = message
+        self.scan_received_at = self.now_sec()
+
+    def scan_age(self):
+        """Скільки секунд немає нового скану (inf - ще не було)."""
+        if self.scan_received_at is None:
+            return math.inf
+        return self.now_sec() - self.scan_received_at
+
+    def lidar_obstacles(self):
+        """
+        Точки поточного скану в кадрі карти і поза сканера (x, y, yaw).
+
+        None, якщо скану або TF ще немає. Кешується до наступного скану.
+        """
+        scan = self.scan
+        if scan is None:
+            return None
+        if self._scan_cache is not None and self._scan_cache[0] is scan:
+            return self._scan_cache[1], self._scan_cache[2]
+        try:
+            t = self.tf_buffer.lookup_transform(self.map_frame, scan.header.frame_id, Time())
+        except TransformException as error:
+            self.get_logger().warning(
+                f'No transform {self.map_frame} -> {scan.header.frame_id}: {error}',
+                throttle_duration_sec=5.0)
+            return None
+        q = t.transform.rotation
+        yaw = math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+        pose = (t.transform.translation.x, t.transform.translation.y, yaw)
+        points = scan_to_points(scan.ranges, scan.angle_min, scan.angle_increment,
+                                scan.range_min, scan.range_max, pose)
+        self._scan_cache = (scan, points, pose)
+        return points, pose
+
+    def map_obstacles(self):
+        """Центри зайнятих клітинок поточної карти (кешується до нової карти)."""
+        if self.map_msg is None:
+            return np.empty((0, 2))
+        if self._map_cache is None or self._map_cache[0] is not self.map_msg:
+            self._map_cache = (self.map_msg, self.map_planner.occupied_points(self.map_msg))
+        return self._map_cache[1]
 
     def map_position(self):
         """Позиція (x, y) у кадрі карти або None, якщо TF ще немає."""

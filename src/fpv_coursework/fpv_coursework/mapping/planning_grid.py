@@ -17,7 +17,7 @@ import numpy as np
 
 from .grid import Cell, GridGeometry, Point
 from .inflation import (
-    DEFAULT_OCCUPIED_THRESHOLD, UNKNOWN, inflate_obstacles, occupied_mask,
+    DEFAULT_OCCUPIED_THRESHOLD, inflate_obstacles, OCCUPIED, occupied_mask, UNKNOWN,
 )
 
 FREE_COST = 1.0
@@ -131,8 +131,15 @@ def build_planning_grid(grid: np.ndarray,
                         unknown_cost: float,
                         occupied_threshold: int = DEFAULT_OCCUPIED_THRESHOLD,
                         include_points: Iterable[Point] = (),
-                        padding: float = 1.0) -> PlanningGrid:
-    """Будує PlanningGrid з масиву значень OccupancyGrid [row, col]."""
+                        padding: float = 1.0,
+                        obstacle_points: Iterable[Point] = ()) -> PlanningGrid:
+    """
+    Будує PlanningGrid з масиву значень OccupancyGrid [row, col].
+
+    obstacle_points - додаткові перешкоди у світових координатах (наприклад,
+    точки поточного скану LiDAR, яких ще немає на карті SLAM): клітинки з ними
+    вважаються зайнятими; точки поза картою ігноруються.
+    """
     if not unknown_cost >= FREE_COST:
         # Менша вартість зробила б манхеттенську евристику недопустимою
         raise ValueError(f'unknown_cost must be >= {FREE_COST}, got {unknown_cost}')
@@ -143,6 +150,12 @@ def build_planning_grid(grid: np.ndarray,
     if points:
         grid, geometry = expand_to_include(grid, geometry, points, padding)
     grid = np.asarray(grid)
+    obstacle_cells = [geometry.world_to_cell(x, y) for x, y in obstacle_points]
+    obstacle_cells = [c for c in obstacle_cells if geometry.contains(c)]
+    if obstacle_cells:
+        grid = grid.copy()
+        cols, rows = zip(*obstacle_cells)
+        grid[list(rows), list(cols)] = OCCUPIED
 
     occupied = occupied_mask(grid, occupied_threshold)
     blocked = inflate_obstacles(grid, geometry.resolution, safety_margin, occupied_threshold)
