@@ -1,0 +1,30 @@
+# slam_toolbox (online async, режим картографування) для 2D LiDAR дрона.
+# Решта параметрів - типові значення slam_toolbox.
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: true
+
+    # Кадри: map -> odom публікує SLAM, odom -> base_link - Gazebo
+    # (OdometryPublisher), base_link -> base_scan - robot_state_publisher
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_link
+    scan_topic: /scan
+    mode: mapping
+
+    # Карта
+    resolution: 0.05             # м/клітинка
+    max_laser_range: 10.0        # м, = range_max сенсора
+    map_update_interval: 1.0     # с (час симуляції), як часто публікувати /map
+    transform_publish_period: 0.02
+    tf_buffer_duration: 30.0
+
+    # Обробка сканів. Невеликі пороги руху, щоб карта оновлювалась і під час
+    # повільного польоту (гранична швидкість 0,7 м/с); 0.2 с між сканами
+    # обмежує навантаження на CPU.
+    minimum_time_interval: 0.2
+    minimum_travel_distance: 0.1
+    minimum_travel_heading: 0.1
+    throttle_scans: 1
+    stack_size_to_use: 40000000
+    enable_interactive_mode: false

@@ -27,6 +27,11 @@ source $ARDU_WS/install/setup.$SHELL_EXT
 export SDF_PATH=$ARDU_WS/install/ardupilot_gazebo/share:$SDF_PATH
 export GZ_SIM_RESOURCE_PATH=$ARDU_WS/install/ardupilot_gazebo/share:$GZ_SIM_RESOURCE_PATH
 
+# sdformat_urdf (RViz RobotModel, robot_state_publisher) шукає вкладені моделі
+# (package://ardupilot_gz_description/models/lidar_2d) лише в SDF_PATH, тому
+# додаємо туди шляхи Gazebo, як це робить ardupilot_gz_bringup
+export SDF_PATH=$SDF_PATH:$GZ_SIM_RESOURCE_PATH
+
 # Збірка курсової (з'являється після colcon build у корені репозиторію)
 if [ -f "$COURSEWORK_DIR/install/setup.$SHELL_EXT" ]; then
    source "$COURSEWORK_DIR/install/setup.$SHELL_EXT"
