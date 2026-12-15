@@ -132,6 +132,32 @@ colcon build --symlink-install
 - Під час місії шлях публікує вузол місії (`/planned_path`); `run_planner.sh`
   (попередній перегляд) одночасно не запускати.
 
+## Нова перешкода (етап 9)
+
+```bash
+./scripts/spawn_obstacle.sh X Y [R=0.3] [назва=obstacle]   # циліндр у Gazebo
+./scripts/remove_obstacle.sh [назва=obstacle]
+python3 scripts/check_route_world.py 2.0 4.5 --obstacle X Y [R]  # чи лишається прохід
+```
+
+Реакція (п. 8.4 методички) на кожному такті керування (10 Гц):
+
+1. Перешкода на шляху: точки поточного скану LiDAR і зайняті клітинки карти
+   ближче `blocking_distance` (0,30 м) до ще не пройденої частини шляху в межах
+   `blockage_lookahead` (5 м). Відстань менша за безпечний відступ 0,5 м, тому
+   стіни, повз які шлях законно проходить, не спрацьовують. FR-10: промінь LiDAR
+   у секторі ±30° навколо напрямку руху ближче `critical_distance` (0,40 м).
+2. Нульова горизонтальна швидкість, очікування `blocked_wait_time`.
+3. Старий шлях скасовано; новий - від поточної позиції за картою і поточним
+   сканом (перешкода, якої ще немає на карті SLAM, теж ураховується).
+4. Новий шлях перевіряється тим самим детектором.
+5. Рух продовжується.
+6. Немає коректного шляху `blocked_timeout` (15 с) - посадка,
+   `Mission aborted: no valid path ... after blockage`.
+
+У журналі: `Blocked: ...`, `Route rebuilt after blockage, stopped X s`, а після
+маршруту - `Obstacles: N plans, N blockages, ..., min LiDAR distance X m`.
+
 ## Тести
 
 ```bash
