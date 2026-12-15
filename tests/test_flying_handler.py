@@ -10,6 +10,7 @@ pytest.importorskip('rclpy')  # handlers імпортують модулі ву�
 from fpv_coursework.flight_state import FlightState  # noqa: E402
 from fpv_coursework.follower.path_follower import FollowerConfig  # noqa: E402
 from fpv_coursework.handlers.flying import FlyingHandler  # noqa: E402
+from fpv_coursework.mission.recorder import MissionRecorder  # noqa: E402
 from fpv_coursework.obstacles.blockage import (  # noqa: E402
     BlockageConfig, distances_to_polyline,
 )
@@ -38,8 +39,9 @@ class FakePlanner:
 
     def plan_on_map(self, map_msg, start, goal, obstacle_points=()):
         self.calls += 1
-        metrics = SimpleNamespace(path_length_m=1.0, turns=0, expanded_cells=1,
-                                  planning_time_ms=1.0)
+        metrics = SimpleNamespace(path_length_m=1.0, raw_path_length_m=1.0, turns=0,
+                                  expanded_cells=1, planning_time_ms=1.0, straight_moves=1,
+                                  diagonal_moves=0, unknown_cells_on_path=0, waypoints=2)
         points = [start, goal]
         ok = self.ok
         if ok and not self.clear(points, obstacle_points):
@@ -50,7 +52,9 @@ class FakePlanner:
                     if self.clear([start, mid, goal], obstacle_points):
                         points, ok = [start, mid, goal], True
                         break
-        return SimpleNamespace(ok=ok, message='blocked', points=points, metrics=metrics)
+        status = SimpleNamespace(name='OK' if ok else 'NO_PATH')
+        return SimpleNamespace(ok=ok, status=status, message='blocked', points=points,
+                               metrics=metrics)
 
 
 class FakeNode:
@@ -70,6 +74,7 @@ class FakeNode:
         self.position_timeout = 2.0
         self.commands = []
         self.abort_reason = None
+        self.recorder = MissionRecorder({'smoothing': 'test'})
         self.obstacles = np.empty((0, 2))
         self.blockage_config = BlockageConfig(lookahead=3.0)
         self.blocked_wait_time = 1.0
@@ -145,6 +150,14 @@ def test_visits_all_waypoints_then_lands():
     assert max(abs(complex(*c)) for c in node.commands) <= 0.7 + 1e-9
     assert node.commands[-1] == (0.0, 0.0)
     assert node.abort_reason is None
+    # запис для експериментів
+    data = node.recorder.to_dict()
+    assert [s['label'] for s in data['segments']] == ['P1', 'P2', 'P3']
+    assert all(s['reached'] and s['error_m'] <= 0.2 for s in data['segments'])
+    assert data['segments'][0]['plans'][0]['status'] == 'ok'
+    assert 3.0 - 3 * 0.2 - 0.05 <= data['flown_m'] <= 3.0  # кожна точка - в межах допуску
+    assert {'route_start', 'route_end'} <= set(data['times'])
+    assert data['obstacles']['plans'] >= 3
 
 
 def test_no_path_lands_after_timeout_and_retries_rarely():

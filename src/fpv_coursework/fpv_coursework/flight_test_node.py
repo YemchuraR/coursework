@@ -15,6 +15,7 @@ from tf2_ros import Buffer, TransformException, TransformListener
 from .flight_state import FlightState
 from .follower.path_follower import FollowerConfig
 from .handlers import HANDLERS
+from .mission.recorder import MissionRecorder
 from .obstacles.blockage import BlockageConfig, scan_to_points
 from .ros_params import declare_map_planner, declare_route
 
@@ -116,6 +117,19 @@ class FlightTestNode(Node):
         self.scan_received_at = None
         self._scan_cache = None   # (scan, points, pose)
         self._map_cache = None    # (map, points)
+
+        # Запис результатів польоту для експериментів ('' - не зберігати)
+        self.results_file = p('results_file', '').value
+        self.recorder = MissionRecorder({
+            'route': self.route.name,
+            'planner': self.map_planner.planner.name,
+            'smoothing': self.map_planner.config.smoothing,
+            'safety_margin': self.map_planner.config.safety_margin,
+            'unknown_cost': self.map_planner.config.unknown_cost,
+            'max_speed': self.follower_config.max_speed,
+            'waypoint_tolerance': self.follower_config.goal_tolerance,
+            'replan_period': self.replan_period,
+        })
 
         self.route_start = None
         # Причина аварійного завершення (None - місія виконана); див. abort()
@@ -262,6 +276,19 @@ class FlightTestNode(Node):
         self.abort_reason = reason
         self.state = FlightState.LANDING
 
+    def write_results(self, status, reason=''):
+        """Зберігає запис польоту в results_file (якщо задано)."""
+        self.recorder.mark('end', self.now_sec())
+        self.recorder.finish(status, reason, self.recorder.obstacles or None)
+        if not self.results_file:
+            return
+        try:
+            self.recorder.save(self.results_file)
+            self.get_logger().info(f"Results saved to {self.results_file}")
+        except OSError as error:
+            self.get_logger().error(f"Cannot save results to {self.results_file}: {error}")
+
     def fail(self, message):
         self.get_logger().error(message)
+        self.write_results('error', message)
         self.state = FlightState.ERROR

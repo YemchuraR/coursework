@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""
+Зведення результатів польотів (experiments/runs/*.json) в один CSV.
+
+    python3 scripts/collect_results.py [--out experiments/results.csv] [json ...]
+
+Відстані до стін рахуються за еталонною моделлю світу (maze.sdf), тож видно,
+чи мінімум за LiDAR - це стіна, чи перешкода.
+"""
+import argparse
+import csv
+import glob
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'src', 'fpv_coursework'))
+
+from fpv_coursework.mapping.sdf_world import distance_to_walls, load_walls  # noqa: E402
+
+DEFAULT_WORLD = os.path.expanduser(
+    '~/ardu_ws/install/ardupilot_gz_gazebo/share/ardupilot_gz_gazebo/worlds/maze.sdf')
+WAYPOINTS = ['P1', 'P2', 'P3', 'P4', 'P5']
+
+COLUMNS = [
+    'run', 'smoothing', 'status', 'reason',
+    'planned_length_m', 'first_planned_length_m', 'flown_m',
+    'planning_time_ms_total', 'planning_time_ms_mean', 'plans',
+    'expanded_cells_total', 'expanded_cells_final',
+    'straight_moves', 'diagonal_moves', 'turns', 'path_vertices',
+    'blockages', 'replans_after_blockage', 'stop_time_s',
+    'route_time_s', 'mission_time_s',
+    'lidar_min_m', 'lidar_min_x', 'lidar_min_y', 'lidar_min_point_to_wall_m',
+    'trajectory_min_wall_m', 'trajectory_min_wall_x', 'trajectory_min_wall_y',
+] + [f'error_{w}_m' for w in WAYPOINTS] + ['error_max_m', 'error_mean_m', 'reached']
+
+
+def ok_plans(segment):
+    return [p for p in segment['plans'] if p['status'] == 'ok']
+
+
+def row_from_run(path, walls):
+    with open(path) as f:
+        d = json.load(f)
+    segs = d['segments']
+    final = [ok_plans(s)[-1] for s in segs if ok_plans(s)]
+    first = [ok_plans(s)[0] for s in segs if ok_plans(s)]
+    plans = [p for s in segs for p in s['plans']]
+    times = d['times']
+    obst = d.get('obstacles') or {}
+    errors = {s['label']: s['error_m'] for s in segs if s['reached']}
+
+    def span(a, b):
+        return round(times[b] - times[a], 2) if a in times and b in times else ''
+
+    row = {
+        'run': os.path.splitext(os.path.basename(path))[0],
+        'smoothing': d['info'].get('smoothing', ''),
+        'status': d['status'],
+        'reason': d['reason'],
+        # Довжина шляху, за яким дрон фактично долетів до кожної точки (останній план)
+        'planned_length_m': round(sum(p['path_length_m'] for p in final), 3),
+        'first_planned_length_m': round(sum(p['path_length_m'] for p in first), 3),
+        'flown_m': round(d['flown_m'], 3),
+        'planning_time_ms_total': round(sum(p['planning_time_ms'] for p in plans), 1),
+        'planning_time_ms_mean': round(sum(p['planning_time_ms'] for p in plans)
+                                       / max(len(plans), 1), 1),
+        'plans': len(plans),
+        'expanded_cells_total': sum(p['expanded_cells'] for p in plans),
+        'expanded_cells_final': sum(p['expanded_cells'] for p in final),
+        'straight_moves': sum(p['straight_moves'] for p in final),
+        'diagonal_moves': sum(p['diagonal_moves'] for p in final),
+        'turns': sum(p['turns'] for p in final),
+        'path_vertices': sum(p['waypoints'] for p in final),
+        'blockages': obst.get('blockages', ''),
+        'replans_after_blockage': obst.get('blockage_replans', ''),
+        'stop_time_s': round(sum(obst.get('stop_durations', [])), 2),
+        'route_time_s': span('route_start', 'route_end'),
+        'mission_time_s': span('takeoff_start', 'landed'),
+        'lidar_min_m': d['lidar_min_m'],
+        'reached': len(errors),
+    }
+    if d['lidar_min_point']:
+        x, y = d['lidar_min_point']
+        row.update(lidar_min_x=round(x, 2), lidar_min_y=round(y, 2),
+                   lidar_min_point_to_wall_m=round(distance_to_walls(walls, x, y), 3))
+    if d['trajectory']:
+        dist, x, y = min((distance_to_walls(walls, x, y), x, y)
+                         for _, x, y in d['trajectory'])
+        row.update(trajectory_min_wall_m=round(dist, 3), trajectory_min_wall_x=round(x, 2),
+                   trajectory_min_wall_y=round(y, 2))
+    for w in WAYPOINTS:
+        row[f'error_{w}_m'] = round(errors[w], 3) if w in errors else ''
+    if errors:
+        row['error_max_m'] = round(max(errors.values()), 3)
+        row['error_mean_m'] = round(sum(errors.values()) / len(errors), 3)
+    return row
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('files', nargs='*')
+    parser.add_argument('--out', default=os.path.join(ROOT, 'experiments', 'results.csv'))
+    parser.add_argument('--world', default=DEFAULT_WORLD)
+    args = parser.parse_args()
+    files = args.files or sorted(glob.glob(os.path.join(ROOT, 'experiments', 'runs', '*.json')))
+    if not files:
+        sys.exit('немає файлів результатів')
+    with open(args.world) as f:
+        walls = load_walls(f.read())
+    rows = [row_from_run(p, walls) for p in files]
+    with open(args.out, 'w', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f'{len(rows)} польотів -> {args.out}')
+    for r in rows:
+        print(f"  {r['run']}: {r['smoothing']}, {r['status']}, план {r['planned_length_m']} м, "
+              f"пролетів {r['flown_m']} м, повороти {r['turns']}, маршрут {r['route_time_s']} с, "
+              f"LiDAR мін {r['lidar_min_m']} м (точка до стіни "
+              f"{r.get('lidar_min_point_to_wall_m', '')} м)")
+
+
+if __name__ == '__main__':
+    main()

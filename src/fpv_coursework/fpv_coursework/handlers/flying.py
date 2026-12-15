@@ -21,6 +21,7 @@
 LiDAR довше scan_timeout, немає шляху довше no_path_timeout -> посадка.
 """
 import math
+from dataclasses import asdict
 from typing import TYPE_CHECKING, Optional
 
 import numpy as np
@@ -77,7 +78,8 @@ class FlyingHandler(FlightStateHandler):
 
         if self.mission is None:
             self.start_mission(node, position, now)
-        self.observe_lidar(node)
+        node.recorder.on_position(now, position)
+        self.observe_lidar(node, position)
 
         if self.hold_until is not None:
             self.stop(node)
@@ -91,6 +93,8 @@ class FlyingHandler(FlightStateHandler):
                 f"Route completed in {now - self.mission_started_at:.1f} s: "
                 f"{self.mission.summary()}")
             node.get_logger().info(f"Obstacles: {self.stats.summary()}")
+            node.recorder.mark('route_end', now)
+            node.recorder.obstacles = asdict(self.stats)
             node.state = FlightState.LANDING
             return
 
@@ -134,6 +138,8 @@ class FlyingHandler(FlightStateHandler):
         self.follower = PathFollower(node.follower_config)
         self.detector = BlockageDetector(node.blockage_config)
         self.mission_started_at = now
+        node.recorder.mark('route_start', now)
+        node.recorder.start_segment(self.mission.label, self.mission.current_goal)
         node.get_logger().info(
             f"Mission {node.route.name}: start (x0; y0) = ({start[0]:.2f}; {start[1]:.2f})")
         for i, (x, y) in enumerate(waypoints, 1):
@@ -165,6 +171,8 @@ class FlyingHandler(FlightStateHandler):
             result = node.map_planner.plan_on_map(node.map_msg, position, goal, extra)
             self.stats.plans += 1
             result_message = result.message
+            node.recorder.on_plan(self.mission.label, now, result.metrics if result.ok else None,
+                                  result.status.name.lower(), after_blockage)
             if result.ok:
                 # Перевірка нового шляху (п. 8.4, крок 4): не біля перешкод
                 check = self.detector.check_path(result.points, position, 1,
@@ -201,7 +209,11 @@ class FlyingHandler(FlightStateHandler):
                              f"{node.no_path_timeout:.0f} s")
 
     def finish_waypoint(self, node: "FlightTestNode", position, now: float) -> None:
+        label = self.mission.label
         result = self.mission.record_reached(position, now)
+        node.recorder.on_waypoint(label, result.actual, result.error, result.segment_time)
+        if not self.mission.finished:
+            node.recorder.start_segment(self.mission.label, self.mission.current_goal)
         node.get_logger().info(
             f"P{result.index + 1} done: target ({result.target[0]:.2f}; {result.target[1]:.2f}), "
             f"actual ({result.actual[0]:.2f}; {result.actual[1]:.2f}), "
@@ -212,13 +224,22 @@ class FlyingHandler(FlightStateHandler):
 
     # --- перешкоди ---
 
-    def observe_lidar(self, node: "FlightTestNode") -> None:
+    def observe_lidar(self, node: "FlightTestNode", position) -> None:
         scan = node.scan
         if scan is None or scan is self._last_scan:
             return
         self._last_scan = scan
         floor = max(scan.range_min, node.blockage_config.ignore_radius)
-        self.stats.observe_lidar(min_range(scan.ranges, floor, scan.range_max))
+        distance = min_range(scan.ranges, floor, scan.range_max)
+        self.stats.observe_lidar(distance)
+        lidar = node.lidar_obstacles()
+        if lidar is not None and math.isfinite(distance):
+            # Де саме мінімум: точка відбиття у світі (для аналізу - стіна чи перешкода)
+            i = int(np.flatnonzero(np.asarray(scan.ranges, dtype=float) == distance)[0])
+            x, y, yaw = lidar[1]
+            angle = scan.angle_min + i * scan.angle_increment + yaw
+            point = (x + distance * math.cos(angle), y + distance * math.sin(angle))
+            node.recorder.on_lidar(distance, point, position)
 
     def check_obstacles(self, node: "FlightTestNode", position, now: float) -> None:
         """Крок 1 п. 8.4: перешкода на шляху попереду або критично близько (FR-10)."""
@@ -293,4 +314,6 @@ class FlyingHandler(FlightStateHandler):
         if self.mission is not None:
             node.get_logger().info(f"Mission so far: {self.mission.summary()}")
             node.get_logger().info(f"Obstacles: {self.stats.summary()}")
+        node.recorder.mark('route_end', node.now_sec())
+        node.recorder.obstacles = asdict(self.stats)
         node.abort(reason)
