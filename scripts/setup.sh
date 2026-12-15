@@ -35,6 +35,15 @@ export SDF_PATH=$SDF_PATH:$GZ_SIM_RESOURCE_PATH
 # Збірка курсової (з'являється після colcon build у корені репозиторію)
 if [ -f "$COURSEWORK_DIR/install/setup.$SHELL_EXT" ]; then
    source "$COURSEWORK_DIR/install/setup.$SHELL_EXT"
+   # Встановлені файли - копії: після зміни коду/конфігів потрібен colcon build
+   _newest() { find "$1" -type f -not -path '*/__pycache__/*' -printf '%T@\n' 2>/dev/null | sort -n | tail -1; }
+   _src_time=$(_newest "$COURSEWORK_DIR/src/fpv_coursework")
+   _install_time=$(_newest "$COURSEWORK_DIR/install/fpv_coursework")
+   if [ -n "$_src_time" ] && [ -n "$_install_time" ] && \
+      awk "BEGIN {exit !($_src_time > $_install_time)}"; then
+      echo "УВАГА: src/ новіший за збірку - виконайте: cd $COURSEWORK_DIR && colcon build --symlink-install"
+   fi
+   unset -f _newest; unset _src_time _install_time
 else
    echo "Пакет курсової ще не зібрано: cd $COURSEWORK_DIR && colcon build --symlink-install"
 fi
