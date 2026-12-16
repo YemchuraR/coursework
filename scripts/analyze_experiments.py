@@ -15,7 +15,10 @@ import os
 import statistics
 import sys
 
+import warnings
+
 import matplotlib
+warnings.filterwarnings('ignore', message='Unable to import Axes3D')
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt  # noqa: E402
 
@@ -134,32 +137,64 @@ def write_table(rows, ref, path):
         f.write('\n'.join(lines) + '\n')
 
 
+def style(ax, title):
+    ax.set_title(title, fontsize=10, color=TEXT, loc='left')
+    ax.tick_params(axis='y', labelsize=8, colors=TEXT2)
+    ax.grid(axis='y', color=GRID, linewidth=0.8, zorder=0)
+    for side in ('top', 'right', 'left'):
+        ax.spines[side].set_visible(False)
+    ax.spines['bottom'].set_color(GRID)
+
+
+def label_bars(ax, heights, fmt, tops=None):
+    """Підпис значення над стовпцем (або над найвищою точкою польоту)."""
+    for i, h in enumerate(heights):
+        if not math.isnan(h):
+            top = max(h, tops[i]) if tops else h
+            ax.annotate(fmt.format(h), (i, top), xytext=(0, 6), textcoords='offset points',
+                        ha='center', va='bottom', fontsize=8.5, color=TEXT)
+
+
+def plot_reference(ref, path):
+    """Еталон на повній карті: чистий ефект згладжування (без шуму SLAM)."""
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.6), dpi=150)
+    x = list(range(len(MODES)))
+    for ax, (key, title, fmt) in zip(axes, [
+            ('length', 'Довжина маршруту S-P1-...-P5, м', '{:.2f}'),
+            ('turns', 'Повороти', '{:.0f}'),
+            ('vertices', 'Вершин шляху (команд-цілей)', '{:.0f}')]):
+        heights = [ref[m][key] for m in MODES]
+        ax.bar(x, heights, width=0.55, color=BAR, zorder=2)
+        label_bars(ax, heights, fmt)
+        ax.set_xticks(x, [LABELS[m] for m in MODES], fontsize=8.5, color=TEXT2)
+        ax.set_ylim(0, max(heights) * 1.2)
+        style(ax, title)
+    fig.suptitle('Т5, еталон: той самий A* на повній карті стін (без SLAM, без польоту)',
+                 fontsize=11, color=TEXT, x=0.01, ha='left')
+    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.savefig(path, facecolor='white')
+
+
 def plot(rows, ref, path):
     labels = dict((c, label) for c, label, _ in METRICS)
+    formats = dict((c, fmt) for c, _, fmt in METRICS)
     fig, axes = plt.subplots(2, 3, figsize=(12, 6.8), dpi=150)
     x = range(len(MODES))
     for ax, column in zip(axes.flat, PLOTTED):
-        means = []
+        means, tops = [], []
         for i, mode in enumerate(MODES):
             vals = values(rows, mode, column)
             mean = statistics.mean(vals) if vals else math.nan
             means.append(mean)
+            tops.append(max(vals) if vals else math.nan)
             # окремі польоти - точки поверх стовпця (видно розкид)
             ax.scatter([i] * len(vals), vals, s=22, color=DOT, zorder=3,
                        edgecolors='white', linewidths=1.2)
         ax.bar(x, means, width=0.55, color=BAR, alpha=0.85, zorder=2)
-        for i, mean in enumerate(means):
-            if not math.isnan(mean):
-                ax.annotate(f'{mean:.3g}', (i, mean), xytext=(0, 4), textcoords='offset points',
-                            ha='center', va='bottom', fontsize=8.5, color=TEXT)
-        ax.set_title(labels[column], fontsize=10, color=TEXT, loc='left')
+        label_bars(ax, means, formats[column], tops)
         ax.set_xticks(list(x), [LABELS[m] for m in MODES], fontsize=8.5, color=TEXT2)
-        ax.tick_params(axis='y', labelsize=8, colors=TEXT2)
-        ax.grid(axis='y', color=GRID, linewidth=0.8, zorder=0)
-        for side in ('top', 'right', 'left'):
-            ax.spines[side].set_visible(False)
-        ax.spines['bottom'].set_color(GRID)
-        ax.set_ylim(0, max([m for m in means if not math.isnan(m)] + [1]) * 1.25)
+        style(ax, labels[column])
+        ax.set_ylim(0, max([t for t in tops if not math.isnan(t)] + [1]) * 1.25)
     n = {m: len(values(rows, m, 'planned_length_m')) for m in MODES}
     fig.suptitle('Т5: вплив згладжування маршруту (стовпець - середнє, точки - окремі польоти; '
                  f"n = {n['none']} / {n['one_pass']} / {n['until_stable']})",
@@ -180,7 +215,9 @@ def main():
     ref = reference()
     write_table(rows, ref, os.path.join(args.docs, 't5_table.md'))
     plot(rows, ref, os.path.join(args.docs, 't5_smoothing.png'))
-    print(f'{len(rows)} успішних польотів -> docs/t5_table.md, docs/t5_smoothing.png')
+    plot_reference(ref, os.path.join(args.docs, 't5_reference.png'))
+    print(f'{len(rows)} успішних польотів -> docs/t5_table.md, docs/t5_smoothing.png, '
+          'docs/t5_reference.png')
 
 
 if __name__ == '__main__':

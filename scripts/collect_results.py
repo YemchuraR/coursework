@@ -78,7 +78,7 @@ def row_from_run(path, walls):
         'stop_time_s': round(sum(obst.get('stop_durations', [])), 2),
         'route_time_s': span('route_start', 'route_end'),
         'mission_time_s': span('takeoff_start', 'landed'),
-        'lidar_min_m': d['lidar_min_m'],
+        'lidar_min_m': round(d['lidar_min_m'], 3) if d['lidar_min_m'] is not None else '',
         'reached': len(errors),
     }
     if d['lidar_min_point']:
@@ -118,7 +118,7 @@ def main():
     for r in rows:
         print(f"  {r['run']}: {r['smoothing']}, {r['status']}, план {r['planned_length_m']} м, "
               f"пролетів {r['flown_m']} м, повороти {r['turns']}, маршрут {r['route_time_s']} с, "
-              f"LiDAR мін {r['lidar_min_m']:.2f} м (точка до стіни "
+              f"LiDAR мін {r['lidar_min_m']} м (точка до стіни "
               f"{r.get('lidar_min_point_to_wall_m', '')} м), траєкторія до стін мін "
               f"{r.get('trajectory_min_wall_m', '')} м")
 

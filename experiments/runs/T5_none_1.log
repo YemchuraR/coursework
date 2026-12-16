@@ -1,0 +1,118 @@
+[INFO] [launch]: All log files can be found below /home/vboxuser/.ros/log/2026-12-16-01-55-43-246616-ubuntu-drones-11546
+[INFO] [launch]: Default logging verbosity is set to INFO
+[INFO] [mission-1]: process started with pid [11547]
+[mission-1] [INFO] [1797378944.254258437] [flight_test]: Route R03: 5 waypoints from /home/vboxuser/coursework/install/fpv_coursework/share/fpv_coursework/config/route_r03.yaml
+[mission-1] [INFO] [1797378944.258393300] [flight_test]: Planner A*(n=4, h=manhattan, w=1), safety margin 0.50 m, unknown cost 3, smoothing none
+[mission-1] [INFO] [1797378944.276269298] [flight_test]: Flight test node started
+[mission-1] [INFO] [1797378944.276665070] [flight_test]: Takeoff altitude 2.00 m (+/- 0.15 m), timeout 30 s
+[mission-1] [INFO] [1797378944.277005505] [flight_test]: Waiting for ArduPilot and ROS services...
+[mission-1] [INFO] [1797378946.878764015] [flight_test]: ArduPilot, services and odometry are available
+[mission-1] [INFO] [1797378947.130553612] [flight_test]: Running pre-arm check (attempt 1)
+[mission-1] [WARN] [1797378947.176982008] [flight_test]: Vehicle is not armable yet: Vehicle is Not Armable; retry in 3 s (0/120 s)
+[mission-1] [INFO] [1797378953.889833933] [flight_test]: Running pre-arm check (attempt 2)
+[mission-1] [WARN] [1797378953.949863165] [flight_test]: Vehicle is not armable yet: Vehicle is Not Armable; retry in 3 s (3/120 s)
+[mission-1] [INFO] [1797378962.836266467] [flight_test]: Running pre-arm check (attempt 3)
+[mission-1] [WARN] [1797378962.937605072] [flight_test]: Vehicle is not armable yet: Vehicle is Not Armable; retry in 3 s (6/120 s)
+[mission-1] [INFO] [1797378973.044166018] [flight_test]: Running pre-arm check (attempt 4)
+[mission-1] [WARN] [1797378973.164309065] [flight_test]: Vehicle is not armable yet: Vehicle is Not Armable; retry in 3 s (9/120 s)
+[mission-1] [INFO] [1797378983.017979357] [flight_test]: Running pre-arm check (attempt 5)
+[mission-1] [INFO] [1797378983.137577014] [flight_test]: Pre-arm check passed: Vehicle is Armable
+[mission-1] [INFO] [1797378983.339935826] [flight_test]: Requesting flight mode 4
+[mission-1] [INFO] [1797378983.480494027] [flight_test]: GUIDED mode enabled
+[mission-1] [INFO] [1797378983.677165830] [flight_test]: Requesting motor arming
+[mission-1] [INFO] [1797378983.814188946] [flight_test]: Motors armed
+[mission-1] [INFO] [1797378983.996120288] [flight_test]: Requesting takeoff to 2.0 m
+[mission-1] [INFO] [1797378984.118848550] [flight_test]: Takeoff command accepted, waiting for target altitude
+[mission-1] [INFO] [1797378984.322136667] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797378987.541274937] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797378990.773423173] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797378993.959412189] [flight_test]: Altitude: 0.00 / 2.00 m
+[mission-1] [INFO] [1797378997.117440537] [flight_test]: Altitude: 0.46 / 2.00 m
+[mission-1] [INFO] [1797379000.404744612] [flight_test]: Altitude: 1.63 / 2.00 m
+[mission-1] [INFO] [1797379003.642116805] [flight_test]: Altitude: 2.03 / 2.00 m
+[mission-1] [INFO] [1797379006.833448706] [flight_test]: Altitude: 1.99 / 2.00 m
+[mission-1] [INFO] [1797379007.820330441] [flight_test]: Target altitude reached: 1.99 m (error 0.01 m) in 7.4 s
+[mission-1] [INFO] [1797379007.821058714] [flight_test]: Starting route
+[mission-1] [INFO] [1797379008.124245649] [flight_test]: Mission R03: start (x0; y0) = (2.00; 4.50)
+[mission-1] [INFO] [1797379008.124770644] [flight_test]:   P1: (-2.60; 3.10)
+[mission-1] [INFO] [1797379008.126154311] [flight_test]:   P2: (-5.00; 4.00)
+[mission-1] [INFO] [1797379008.127207050] [flight_test]:   P3: (-6.20; 4.60)
+[mission-1] [INFO] [1797379008.127635242] [flight_test]:   P4: (-4.40; 5.90)
+[mission-1] [INFO] [1797379008.128126213] [flight_test]:   P5: (-2.60; 4.90)
+[mission-1] [INFO] [1797379008.231315271] [flight_test]: Path to P1: 6.00 m, 17 turns, 9423 cells expanded, 98.9 ms, clearance to obstacles ahead 0.49 m
+[mission-1] [INFO] [1797379008.233132229] [flight_test]: -> P1: position (2.00; 4.50), to goal 4.81 m, path 6.00 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379011.351793636] [flight_test]: -> P1: position (1.86; 4.50), to goal 4.68 m, path 5.86 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379014.587628789] [flight_test]: -> P1: position (1.58; 4.38), to goal 4.37 m, path 5.39 m, speed 0.48 m/s
+[mission-1] [WARN] [1797379016.460635683] [flight_test]: Blocked: obstacle on path to P1: 4 points, nearest (-0.91; 2.89) 0.21 m from path; stopping, waiting 1.0 s, then replanning
+[mission-1] [INFO] [1797379019.865334317] [flight_test]: Path to P1: 12.24 m, 23 turns, 27374 cells expanded, 202.0 ms, clearance to obstacles ahead 0.50 m
+[mission-1] [INFO] [1797379019.867838511] [flight_test]: Route rebuilt after blockage, stopped 1.0 s; continuing (replans after blockage: 1)
+[mission-1] [INFO] [1797379019.966130481] [flight_test]: -> P1: position (1.55; 3.88), to goal 4.22 m, path 12.21 m, speed 0.31 m/s
+[mission-1] [INFO] [1797379023.207182140] [flight_test]: -> P1: position (1.52; 4.07), to goal 4.24 m, path 12.02 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379026.381531512] [flight_test]: -> P1: position (1.47; 4.35), to goal 4.26 m, path 11.57 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379029.565850716] [flight_test]: -> P1: position (1.23; 4.53), to goal 4.09 m, path 11.17 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379032.756034466] [flight_test]: -> P1: position (0.54; 4.58), to goal 3.47 m, path 10.47 m, speed 0.64 m/s
+[mission-1] [INFO] [1797379036.412496150] [flight_test]: -> P1: position (-0.07; 4.64), to goal 2.96 m, path 9.86 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379039.669973827] [flight_test]: -> P1: position (-0.27; 4.87), to goal 2.93 m, path 9.22 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379042.904554237] [flight_test]: -> P1: position (-0.32; 5.59), to goal 3.38 m, path 8.50 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379046.152716087] [flight_test]: -> P1: position (-0.38; 6.26), to goal 3.86 m, path 8.03 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379049.342453033] [flight_test]: -> P1: position (-0.40; 6.89), to goal 4.38 m, path 7.40 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379052.479962975] [flight_test]: -> P1: position (-0.40; 7.24), to goal 4.69 m, path 6.81 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379055.703798004] [flight_test]: -> P1: position (-0.59; 7.48), to goal 4.82 m, path 6.44 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379058.923372139] [flight_test]: -> P1: position (-1.28; 7.54), to goal 4.64 m, path 5.77 m, speed 0.61 m/s
+[mission-1] [INFO] [1797379062.135727497] [flight_test]: -> P1: position (-1.84; 7.55), to goal 4.51 m, path 5.21 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379065.312565768] [flight_test]: -> P1: position (-2.05; 7.38), to goal 4.32 m, path 4.91 m, speed 0.35 m/s
+[mission-1] [INFO] [1797379068.558985022] [flight_test]: -> P1: position (-2.26; 7.04), to goal 3.96 m, path 4.87 m, speed 0.32 m/s
+[mission-1] [INFO] [1797379071.749411121] [flight_test]: -> P1: position (-2.54; 7.35), to goal 4.25 m, path 4.25 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379074.972580731] [flight_test]: -> P1: position (-2.58; 6.85), to goal 3.75 m, path 3.75 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379078.272459822] [flight_test]: -> P1: position (-2.58; 6.10), to goal 3.00 m, path 3.00 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379081.514332763] [flight_test]: -> P1: position (-2.60; 5.46), to goal 2.36 m, path 2.36 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379084.893225034] [flight_test]: -> P1: position (-2.60; 4.78), to goal 1.68 m, path 1.68 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379088.159604963] [flight_test]: -> P1: position (-2.59; 4.08), to goal 0.98 m, path 0.98 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379091.451567760] [flight_test]: -> P1: position (-2.59; 3.41), to goal 0.31 m, path 0.31 m, speed 0.25 m/s
+[mission-1] [INFO] [1797379092.437461115] [flight_test]: P1 reached (distance 0.18 m), holding 1.0 s
+[mission-1] [INFO] [1797379095.658521871] [flight_test]: P1 done: target (-2.60; 3.10), actual (-2.60; 3.16), error 0.058 m, segment 27.1 s
+[mission-1] [INFO] [1797379096.031174426] [flight_test]: Path to P2: 4.34 m, 13 turns, 974 cells expanded, 22.9 ms, clearance to obstacles ahead 0.50 m
+[mission-1] [INFO] [1797379096.032135680] [flight_test]: -> P2: position (-2.60; 3.16), to goal 2.54 m, path 4.34 m, speed 0.53 m/s
+[mission-1] [INFO] [1797379099.172990353] [flight_test]: -> P2: position (-2.83; 3.14), to goal 2.34 m, path 4.11 m, speed 0.35 m/s
+[mission-1] [INFO] [1797379102.452097008] [flight_test]: -> P2: position (-3.23; 3.13), to goal 1.97 m, path 3.64 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379105.674236135] [flight_test]: -> P2: position (-3.33; 3.69), to goal 1.70 m, path 3.07 m, speed 0.36 m/s
+[mission-1] [INFO] [1797379108.935245049] [flight_test]: -> P2: position (-3.34; 4.11), to goal 1.66 m, path 2.49 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379112.155749672] [flight_test]: -> P2: position (-3.49; 4.34), to goal 1.54 m, path 2.05 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379115.431262973] [flight_test]: -> P2: position (-4.02; 4.48), to goal 1.09 m, path 1.51 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379118.741443935] [flight_test]: -> P2: position (-4.64; 4.52), to goal 0.64 m, path 0.89 m, speed 0.30 m/s
+[mission-1] [INFO] [1797379122.127061561] [flight_test]: -> P2: position (-4.89; 4.46), to goal 0.48 m, path 0.48 m, speed 0.38 m/s
+[mission-1] [INFO] [1797379124.442996153] [flight_test]: P2 reached (distance 0.20 m), holding 1.0 s
+[mission-1] [INFO] [1797379127.740253278] [flight_test]: P2 done: target (-5.00; 4.00), actual (-5.02; 4.05), error 0.057 m, segment 9.7 s
+[mission-1] [INFO] [1797379128.044465320] [flight_test]: Path to P3: 1.73 m, 1 turns, 36 cells expanded, 15.1 ms, clearance to obstacles ahead 0.65 m
+[mission-1] [INFO] [1797379128.046326474] [flight_test]: -> P3: position (-5.02; 4.06), to goal 1.30 m, path 1.73 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379131.277134227] [flight_test]: -> P3: position (-5.32; 4.09), to goal 1.02 m, path 1.43 m, speed 0.61 m/s
+[mission-1] [INFO] [1797379134.561024854] [flight_test]: -> P3: position (-5.93; 4.06), to goal 0.61 m, path 0.61 m, speed 0.49 m/s
+[mission-1] [INFO] [1797379137.808626254] [flight_test]: -> P3: position (-6.12; 4.22), to goal 0.39 m, path 0.39 m, speed 0.31 m/s
+[mission-1] [INFO] [1797379139.435382079] [flight_test]: P3 reached (distance 0.19 m), holding 1.0 s
+[mission-1] [INFO] [1797379142.668990014] [flight_test]: P3 done: target (-6.20; 4.60), actual (-6.19; 4.55), error 0.055 m, segment 4.5 s
+[mission-1] [INFO] [1797379142.994817011] [flight_test]: Path to P4: 3.15 m, 1 turns, 64 cells expanded, 18.4 ms, clearance to obstacles ahead 0.61 m
+[mission-1] [INFO] [1797379142.996813577] [flight_test]: -> P4: position (-6.19; 4.54), to goal 2.25 m, path 3.15 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379146.225769021] [flight_test]: -> P4: position (-5.94; 4.51), to goal 2.07 m, path 2.90 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379149.489457199] [flight_test]: -> P4: position (-5.21; 4.54), to goal 1.59 m, path 2.17 m, speed 0.54 m/s
+[mission-1] [INFO] [1797379152.775227020] [flight_test]: -> P4: position (-4.71; 4.55), to goal 1.38 m, path 1.38 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379156.008443986] [flight_test]: -> P4: position (-4.52; 4.80), to goal 1.10 m, path 1.10 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379159.237699538] [flight_test]: -> P4: position (-4.42; 5.51), to goal 0.39 m, path 0.39 m, speed 0.31 m/s
+[mission-1] [INFO] [1797379160.866931926] [flight_test]: P4 reached (distance 0.17 m), holding 1.0 s
+[mission-1] [INFO] [1797379164.047134428] [flight_test]: P4 done: target (-4.40; 5.90), actual (-4.36; 5.79), error 0.120 m, segment 6.5 s
+[mission-1] [INFO] [1797379164.391212807] [flight_test]: Path to P5: 2.62 m, 1 turns, 54 cells expanded, 15.0 ms, clearance to obstacles ahead 1.21 m
+[mission-1] [INFO] [1797379164.392981714] [flight_test]: -> P5: position (-4.36; 5.78), to goal 1.97 m, path 2.62 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379167.586677443] [flight_test]: -> P5: position (-4.08; 5.79), to goal 1.73 m, path 2.34 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379170.837341554] [flight_test]: -> P5: position (-3.36; 5.84), to goal 1.20 m, path 1.67 m, speed 0.50 m/s
+[mission-1] [INFO] [1797379174.029102969] [flight_test]: -> P5: position (-2.89; 5.82), to goal 0.97 m, path 0.97 m, speed 0.70 m/s
+[mission-1] [INFO] [1797379177.377116540] [flight_test]: -> P5: position (-2.68; 5.53), to goal 0.63 m, path 0.63 m, speed 0.51 m/s
+[mission-1] [INFO] [1797379179.950581621] [flight_test]: P5 reached (distance 0.17 m), holding 1.0 s
+[mission-1] [INFO] [1797379183.127539011] [flight_test]: P5 done: target (-2.60; 4.90), actual (-2.56; 4.97), error 0.082 m, segment 5.8 s
+[mission-1] [INFO] [1797379183.468862557] [flight_test]: Route completed in 54.1 s: 5/5 waypoints, max error 0.120 m, mean 0.074 m
+[mission-1] [INFO] [1797379183.469592209] [flight_test]: Obstacles: 27 plans, 1 blockages (0 by critical distance), 1 replans after blockage, 1 stops, total 1.0 s, max 1.0 s, min LiDAR distance 0.45 m
+[mission-1] [INFO] [1797379183.763110469] [flight_test]: Requesting flight mode 9
+[mission-1] [INFO] [1797379183.973449165] [flight_test]: LAND mode enabled
+[mission-1] [INFO] [1797379203.195552527] [flight_test]: Landing completed
+[mission-1] [INFO] [1797379203.196316193] [flight_test]: Final altitude above start point: 0.00 m
+[mission-1] [INFO] [1797379203.196934425] [flight_test]: Mission completed successfully
+[mission-1] [INFO] [1797379203.205519421] [flight_test]: Results saved to /home/vboxuser/coursework/experiments/runs/T5_none_1.json
+[INFO] [mission-1]: process has finished cleanly [pid 11547]
