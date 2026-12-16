@@ -158,6 +158,16 @@ python3 scripts/check_route_world.py 2.0 4.5 --obstacle X Y [R]  # чи лиша
 У журналі: `Blocked: ...`, `Route rebuilt after blockage, stopped X s`, а після
 маршруту - `Obstacles: N plans, N blockages, ..., min LiDAR distance X m`.
 
+## Експерименти (Т2, Т5)
+
+```bash
+./scripts/run_experiment.sh until_stable T5_until_stable_4   # один політ, свіжа симуляція
+python3 scripts/collect_results.py                           # runs/*.json -> results.csv
+python3 scripts/analyze_experiments.py                       # таблиця і графіки в docs/
+```
+
+Результати і аналіз: [docs/experiments.md](docs/experiments.md).
+
 ## Тести
 
 ```bash
