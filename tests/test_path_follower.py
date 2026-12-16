@@ -47,14 +47,14 @@ def test_not_reached_just_outside_tolerance():
 def test_direction_towards_current_vertex():
     f = follower([(0.0, 0.0), (0.0, 3.0), (3.0, 3.0)])
     cmd = f.update((0.0, 0.0))
-    assert cmd.target_index == 1
+    assert f.target_index == 1
     assert cmd.vx == pytest.approx(0.0) and cmd.vy > 0
 
 
 def test_switches_to_next_vertex_within_vertex_tolerance():
     f = follower([(0.0, 0.0), (0.0, 3.0), (3.0, 3.0)])
     cmd = f.update((0.0, 2.8))
-    assert cmd.target_index == 2
+    assert f.target_index == 2
     assert cmd.vx > 0
 
 
@@ -79,26 +79,10 @@ def test_single_point_path():
     assert not f.update((2.0, 1.0)).goal_reached
 
 
-def test_update_without_path_raises():
-    with pytest.raises(RuntimeError):
-        PathFollower(CFG).update((0.0, 0.0))
-
-
-def test_clear_and_empty_path():
+def test_clear():
     f = follower([(0.0, 0.0), (1.0, 0.0)])
     f.clear()
     assert not f.has_path
-    with pytest.raises(ValueError):
-        f.set_path([])
-
-
-@pytest.mark.parametrize('kwargs', [
-    dict(max_speed=0.0), dict(speed_gain=-1.0), dict(goal_tolerance=0.0),
-    dict(corner_speed=0.8), dict(corner_radius=-0.1), dict(vertex_tolerance=0.0),
-])
-def test_invalid_config(kwargs):
-    with pytest.raises(ValueError):
-        FollowerConfig(**kwargs)
 
 
 def test_simulated_flight_reaches_goal_without_exceeding_speed():

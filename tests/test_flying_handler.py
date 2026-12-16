@@ -14,6 +14,7 @@ from fpv_coursework.mission.recorder import MissionRecorder  # noqa: E402
 from fpv_coursework.obstacles.blockage import (  # noqa: E402
     BlockageConfig, distances_to_polyline,
 )
+from fpv_coursework.planning.planner import PlanMetrics, PlanResult  # noqa: E402
 
 N_RAYS = 360
 
@@ -37,11 +38,8 @@ class FakePlanner:
         return obstacles.size == 0 or distances_to_polyline(
             obstacles, np.asarray(points, dtype=float)).min() > margin
 
-    def plan_on_map(self, map_msg, start, goal, obstacle_points=()):
+    def plan(self, map_msg, start, goal, obstacle_points=()):
         self.calls += 1
-        metrics = SimpleNamespace(path_length_m=1.0, raw_path_length_m=1.0, turns=0,
-                                  expanded_cells=1, planning_time_ms=1.0, straight_moves=1,
-                                  diagonal_moves=0, unknown_cells_on_path=0, waypoints=2)
         points = [start, goal]
         ok = self.ok
         if ok and not self.clear(points, obstacle_points):
@@ -52,9 +50,8 @@ class FakePlanner:
                     if self.clear([start, mid, goal], obstacle_points):
                         points, ok = [start, mid, goal], True
                         break
-        status = SimpleNamespace(name='OK' if ok else 'NO_PATH')
-        return SimpleNamespace(ok=ok, status=status, message='blocked', points=points,
-                               metrics=metrics)
+        return PlanResult('ok' if ok else 'no_path', 'blocked', points,
+                          PlanMetrics(planning_time_ms=1.0, expanded_cells=1, path_length_m=1.0))
 
 
 class FakeNode:
@@ -98,7 +95,7 @@ class FakeNode:
     def scan_age(self):
         return 0.0
 
-    def lidar_obstacles(self):
+    def lidar_points(self):
         return self.obstacles.copy(), (self.position[0], self.position[1], 0.0)
 
     def map_obstacles(self):
@@ -114,6 +111,9 @@ class FakeNode:
         self.commands.append((vx, vy))
 
     def publish_path(self, points):
+        pass
+
+    def publish_markers(self, start, waypoints):
         pass
 
     def get_logger(self):
@@ -151,13 +151,13 @@ def test_visits_all_waypoints_then_lands():
     assert node.commands[-1] == (0.0, 0.0)
     assert node.abort_reason is None
     # запис для експериментів
-    data = node.recorder.to_dict()
-    assert [s['label'] for s in data['segments']] == ['P1', 'P2', 'P3']
-    assert all(s['reached'] and s['error_m'] <= 0.2 for s in data['segments'])
-    assert data['segments'][0]['plans'][0]['status'] == 'ok'
+    data = node.recorder.data
+    assert list(data['segments']) == ['P1', 'P2', 'P3']
+    assert all(s['error_m'] <= 0.2 for s in data['segments'].values())
+    assert data['segments']['P1']['first_plan'] is not None
     assert 3.0 - 3 * 0.2 - 0.05 <= data['flown_m'] <= 3.0  # кожна точка - в межах допуску
     assert {'route_start', 'route_end'} <= set(data['times'])
-    assert data['obstacles']['plans'] >= 3
+    assert data['plans'] >= 3
 
 
 def test_no_path_lands_after_timeout_and_retries_rarely():
@@ -197,10 +197,10 @@ def test_obstacle_on_path_stop_replan_continue():
     run(node, handler, 60.0, on_tick=spawn)
     assert node.state == FlightState.LANDING and node.abort_reason is None
     assert handler.mission.results[0].error <= 0.2
-    stats = handler.stats
-    assert stats.blockages >= 1 and stats.blockage_replans >= 1
-    assert stats.stop_durations[0] >= node.blocked_wait_time
-    assert stats.min_lidar_distance > 0.4  # обхід не підходить до перешкоди впритул
+    stats = node.recorder.data
+    assert stats['blockages'] >= 1 and len(stats['stop_durations']) >= 1
+    assert stats['stop_durations'][0] >= node.blocked_wait_time
+    assert stats['lidar_min_m'] > 0.4  # обхід не підходить до перешкоди впритул
 
 
 def test_drone_stops_while_blocked():
@@ -229,7 +229,7 @@ def test_no_path_after_blockage_aborts():
     run(node, handler, 30.0, on_tick=spawn)
     assert node.state == FlightState.LANDING
     assert 'after blockage' in node.abort_reason
-    assert handler.stats.blockages == 1 and handler.stats.blockage_replans == 0
+    assert node.recorder.data['blockages'] == 1 and node.recorder.data['stop_durations'] == []
 
 
 def test_critical_distance_stops_before_obstacle():
@@ -244,7 +244,7 @@ def test_critical_distance_stops_before_obstacle():
             n.obstacles = wall(x, -0.1, 0.1)
 
     run(node, handler, 1.3, on_tick=spawn)
-    assert handler.stats.critical_stops == 1
+    assert node.recorder.data['critical_stops'] == 1
     assert handler.blocked_since is not None
     assert node.commands[-1] == (0.0, 0.0)
 

@@ -9,10 +9,10 @@
 
 Маршрут R03 задано зміщеннями від старту: P = (x0 - dx; y0 - dy).
 Перевірка - `scripts/check_route_world.py` (і тест
-`tests/test_sdf_world.py::test_route_r03_from_default_start_is_feasible`):
+`tests/test_world_model.py::test_route_r03_from_default_start_is_feasible`):
 
 1. Стіни читаються прямо з `ardupilot_gz_gazebo/worlds/maze.sdf`
-   (`mapping/sdf_world.py`: бокси колізій, поза моделі -> ланки -> колізії;
+   (`scripts/world_model.py`: бокси колізій, поза моделі -> ланки -> колізії;
    кути в `<pose degrees="true">` - у градусах).
 2. Відстань від кожної точки до найближчої стіни (точно, до прямокутника).
 3. Повністю відома карта стін 0,05 м/клітинка -> той самий планувальник і

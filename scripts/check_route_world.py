@@ -17,10 +17,10 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'fpv_coursework'))
 
-from fpv_coursework.mapping.sdf_world import Circle, distance_to_walls, load_walls, world_map  # noqa
 from fpv_coursework.mission.route import load_route  # noqa
-from fpv_coursework.planning.map_planner import MapPathPlanner, MapPlanningConfig  # noqa
-from fpv_coursework.planning.registry import create_planner  # noqa
+from fpv_coursework.planning.astar import create_planner  # noqa
+from fpv_coursework.planning.planner import MapPlanner, PlanningConfig  # noqa
+from world_model import Circle, distance_to_walls, load_walls, world_map  # noqa
 
 DEFAULT_WORLD = os.path.expanduser(
     '~/ardu_ws/install/ardupilot_gz_gazebo/share/ardupilot_gz_gazebo/worlds/maze.sdf')
@@ -30,13 +30,11 @@ CONFIG = os.path.join(ROOT, 'src', 'fpv_coursework', 'config')
 def planner_from_yaml():
     with open(os.path.join(CONFIG, 'mission_params.yaml')) as f:
         p = yaml.safe_load(f)['/**']['ros__parameters']
-    planner = create_planner(p['planner']['algorithm'], neighbors=p['planner']['neighbors'],
-                             heuristic=p['planner']['heuristic'],
-                             heuristic_weight=p['planner']['heuristic_weight'])
-    config = MapPlanningConfig(safety_margin=p['safety_margin'], unknown_cost=p['unknown_cost'],
-                               occupied_threshold=p['occupied_threshold'],
-                               smoothing=p['smoothing'], map_padding=p['map_padding'])
-    return MapPathPlanner(planner, config), config.safety_margin
+    planner = create_planner(**p['planner'])
+    config = PlanningConfig(safety_margin=p['safety_margin'], unknown_cost=p['unknown_cost'],
+                            occupied_threshold=p['occupied_threshold'],
+                            smoothing=p['smoothing'], map_padding=p['map_padding'])
+    return MapPlanner(planner, config), config.safety_margin
 
 
 def check(start, world_file, verbose=True, obstacles=()):
@@ -60,14 +58,14 @@ def check(start, world_file, verbose=True, obstacles=()):
         label = 'S' if i == 0 else f'P{i}'
         cells = ''
         if i > 0:
-            r = planner.plan_on_map(wmap, points[i - 1], (x, y))
+            r = planner.plan(wmap, points[i - 1], (x, y))
             if r.ok:
                 m = r.metrics
                 total += m.path_length_m
                 cells = f'{m.path_length_m:.2f} | {m.turns} | {m.unknown_cells_on_path}'
                 ok &= m.unknown_cells_on_path == 0
             else:
-                cells = f'НЕМАЄ: {r.status.name} | - | -'
+                cells = f'НЕМАЄ: {r.status} | - | -'
                 ok = False
         else:
             cells = '- | - | -'

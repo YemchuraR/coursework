@@ -1,12 +1,11 @@
 """Тести еталонної карти стін з SDF і перевірка маршруту R03 у maze.sdf."""
 import math
 import os
-import sys
 
 import pytest
 
 from fpv_coursework.mapping.grid import GridGeometry
-from fpv_coursework.mapping.sdf_world import Box, load_walls, parse_pose, rasterize, world_map
+from world_model import Box, load_walls, parse_pose, rasterize, world_map
 
 SDF = '''<sdf version="1.9"><world name="w">
 <model name="walls"><pose degrees="{deg}">1 0 0 0 0 {yaw}</pose>
@@ -70,7 +69,6 @@ MAZE = os.path.expanduser(
 @pytest.mark.skipif(not os.path.exists(MAZE), reason='maze.sdf not installed')
 def test_route_r03_from_default_start_is_feasible():
     """Типовий старт (2,0; 4,5): усі точки >= 0,5 м від стін, шлях без невідомих."""
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'scripts'))
     from check_route_world import check
     assert check((2.0, 4.5), MAZE, verbose=False)
     assert not check((6.5, 5.5), MAZE, verbose=False)  # P2 0,40 м від стіни

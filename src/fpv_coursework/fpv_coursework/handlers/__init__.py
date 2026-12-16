@@ -1,16 +1,12 @@
+"""Обробник для кожного стану польоту (FINISHED і ERROR - кінцеві, без обробника)."""
 from ..flight_state import FlightState
-from .arming import ArmingHandler
 from .flying import FlyingHandler
-from .handler import FlightStateHandler
 from .hovering import HoveringHandler
-from .landing import LandingHandler
-from .prearm_check import PrearmCheckHandler
-from .setting_guided import SettingGuidedHandler
-from .taking_off import TakingOffHandler
-from .waiting_for_landing import WaitingForLandingHandler
-from .waiting_for_system import WaitingForSystemHandler
+from .landing import LandingHandler, WaitingForLandingHandler
+from .preflight import (ArmingHandler, PrearmCheckHandler, SettingGuidedHandler,
+                        TakingOffHandler, WaitingForSystemHandler)
 
-HANDLERS: dict[FlightState, FlightStateHandler] = {
+HANDLERS = {
     FlightState.WAITING_FOR_SYSTEM: WaitingForSystemHandler(),
     FlightState.PREARM_CHECK: PrearmCheckHandler(),
     FlightState.SETTING_GUIDED: SettingGuidedHandler(),
@@ -20,5 +16,4 @@ HANDLERS: dict[FlightState, FlightStateHandler] = {
     FlightState.FLYING: FlyingHandler(),
     FlightState.LANDING: LandingHandler(),
     FlightState.WAITING_FOR_LANDING: WaitingForLandingHandler(),
-
 }

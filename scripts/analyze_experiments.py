@@ -27,7 +27,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'fpv_coursework'))
 
 import check_route_world as crw  # noqa: E402
-from fpv_coursework.mapping.sdf_world import load_walls, world_map  # noqa: E402
+from world_model import load_walls, world_map  # noqa: E402
 from fpv_coursework.mission.route import load_route  # noqa: E402
 
 MODES = ['none', 'one_pass', 'until_stable']
@@ -94,10 +94,10 @@ def reference():
     base, _ = crw.planner_from_yaml()
     out = {}
     for mode in MODES:
-        planner = crw.MapPathPlanner(base.planner, replace(base.config, smoothing=mode))
+        planner = crw.MapPlanner(base.planner, replace(base.config, smoothing=mode))
         total = dict(length=0.0, turns=0, vertices=0, expanded=0, time_ms=0.0)
         for a, b in zip(points, points[1:]):
-            m = planner.plan_on_map(wmap, a, b).metrics
+            m = planner.plan(wmap, a, b).metrics
             total['length'] += m.path_length_m
             total['turns'] += m.turns
             total['vertices'] += m.waypoints

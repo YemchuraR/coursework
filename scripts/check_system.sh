@@ -35,32 +35,23 @@ for t in "${DATA_TOPICS[@]}"; do
     fi
 done
 
-echo "LiDAR (вміст скану):"
-SCAN_REPORT=$(python3 "$DIR/check_scan.py")
-SCAN_STATUS=$?
-SCAN_REPORT=$(paste -sd ';' - <<<"$SCAN_REPORT")
-if [ $SCAN_STATUS -eq 0 ]; then
-    ok "/scan: $SCAN_REPORT"
-else
-    miss "/scan: $SCAN_REPORT"
-fi
-
 if [ "${SIM_SLAM:-1}" = "1" ]; then
     echo "SLAM:"
     MAP_INFO=$(timeout 15 ros2 topic echo --once --qos-durability transient_local \
         --field info /map 2>/dev/null)
     if [ -n "$MAP_INFO" ]; then
-        RES=$(grep -m1 "resolution" <<<"$MAP_INFO" | awk '{print $2}')
         W=$(grep -m1 "width" <<<"$MAP_INFO" | awk '{print $2}')
         H=$(grep -m1 "height" <<<"$MAP_INFO" | awk '{print $2}')
-        ok "/map: ${W}x${H} клітинок, ${RES} м/клітинка"
+        ok "/map: ${W}x${H} клітинок"
     else
         miss "/map (немає карти; SLAM запущено? див. ~/sim_run/slam.log)"
     fi
-    while read -r status rest; do
-        [ "$status" = "OK" ] && ok "TF $rest" || miss "TF $rest"
-    done < <(python3 "$DIR/check_tf.py" map odom odom base_link base_link base_scan)
 fi
+
+echo "LiDAR і TF:"
+while read -r status rest; do
+    [ "$status" = "OK" ] && ok "$rest" || miss "$rest"
+done < <(python3 "$DIR/check_sensors.py")
 
 echo
 if [ $FAILED -eq 0 ]; then

@@ -17,7 +17,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'fpv_coursework'))
 
-from fpv_coursework.mapping.sdf_world import distance_to_walls, load_walls  # noqa: E402
+from world_model import distance_to_walls, load_walls  # noqa: E402
 
 DEFAULT_WORLD = os.path.expanduser(
     '~/ardu_ws/install/ardupilot_gz_gazebo/share/ardupilot_gz_gazebo/worlds/maze.sdf')
@@ -36,21 +36,34 @@ COLUMNS = [
 ] + [f'error_{w}_m' for w in WAYPOINTS] + ['error_max_m', 'error_mean_m', 'reached']
 
 
-def ok_plans(segment):
-    return [p for p in segment['plans'] if p['status'] == 'ok']
+def from_old_format(d):
+    """JSON запусків до спрощення коду (segments - список з усіма планами) -> новий формат."""
+    segs = {}
+    plans = [p for s in d['segments'] for p in s['plans']]
+    for s in d['segments']:
+        ok = [p for p in s['plans'] if p['status'] == 'ok']
+        segs[s['label']] = {'first_plan': ok[0] if ok else None, 'plans': len(s['plans'])}
+        if s['reached']:
+            segs[s['label']]['error_m'] = s['error_m']
+    obst = d.get('obstacles') or {}
+    d.update(segments=segs, plans=len(plans),
+             planning_time_ms_total=sum(p['planning_time_ms'] for p in plans),
+             expanded_cells_total=sum(p['expanded_cells'] for p in plans),
+             blockages=obst.get('blockages', 0), stop_durations=obst.get('stop_durations', []))
+    return d
 
 
 def row_from_run(path, walls):
     with open(path) as f:
         d = json.load(f)
+    if isinstance(d['segments'], list):
+        d = from_old_format(d)
     segs = d['segments']
     # План на початку кожного сегмента (від попередньої точки): саме його
     # формує алгоритм зі згладжуванням; пізніші плани - уточнення залишку шляху
-    first = [ok_plans(s)[0] for s in segs if ok_plans(s)]
-    plans = [p for s in segs for p in s['plans']]
+    first = [s['first_plan'] for s in segs.values() if s['first_plan']]
     times = d['times']
-    obst = d.get('obstacles') or {}
-    errors = {s['label']: s['error_m'] for s in segs if s['reached']}
+    errors = {label: s['error_m'] for label, s in segs.items() if 'error_m' in s}
 
     def span(a, b):
         return round(times[b] - times[a], 2) if a in times and b in times else ''
@@ -63,19 +76,18 @@ def row_from_run(path, walls):
         'planned_length_m': round(sum(p['path_length_m'] for p in first), 3),
         'planned_unknown_cells': sum(p['unknown_cells_on_path'] for p in first),
         'flown_m': round(d['flown_m'], 3),
-        'planning_time_ms_total': round(sum(p['planning_time_ms'] for p in plans), 1),
-        'planning_time_ms_mean': round(sum(p['planning_time_ms'] for p in plans)
-                                       / max(len(plans), 1), 1),
-        'plans': len(plans),
-        'expanded_cells_total': sum(p['expanded_cells'] for p in plans),
+        'planning_time_ms_total': round(d['planning_time_ms_total'], 1),
+        'planning_time_ms_mean': round(d['planning_time_ms_total'] / max(d['plans'], 1), 1),
+        'plans': d['plans'],
+        'expanded_cells_total': d['expanded_cells_total'],
         'expanded_cells_first': sum(p['expanded_cells'] for p in first),
         'straight_moves': sum(p['straight_moves'] for p in first),
         'diagonal_moves': sum(p['diagonal_moves'] for p in first),
         'turns': sum(p['turns'] for p in first),
         'path_vertices': sum(p['waypoints'] for p in first),
-        'blockages': obst.get('blockages', ''),
-        'replans_after_blockage': obst.get('blockage_replans', ''),
-        'stop_time_s': round(sum(obst.get('stop_durations', [])), 2),
+        'blockages': d['blockages'],
+        'replans_after_blockage': len(d['stop_durations']),
+        'stop_time_s': round(sum(d['stop_durations']), 2),
         'route_time_s': span('route_start', 'route_end'),
         'mission_time_s': span('takeoff_start', 'landed'),
         'lidar_min_m': round(d['lidar_min_m'], 3) if d['lidar_min_m'] is not None else '',

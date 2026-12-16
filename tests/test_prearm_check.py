@@ -6,7 +6,7 @@ import pytest
 pytest.importorskip('std_srvs')
 
 from fpv_coursework.flight_state import FlightState  # noqa: E402
-from fpv_coursework.handlers.prearm_check import PrearmCheckHandler  # noqa: E402
+from fpv_coursework.handlers.preflight import PrearmCheckHandler  # noqa: E402
 
 
 class FakeFuture:
@@ -40,6 +40,14 @@ class FakeNode:
                 return future
         self.prearm_client = Client()
         self.pending = None
+
+    def call_service(self, client, request, what, on_response):
+        self.request_in_progress = True
+
+        def done(future):
+            self.request_in_progress = False
+            on_response(future.result())
+        client.call_async(request).add_done_callback(done)
 
     def now_sec(self):
         return self.t

@@ -16,15 +16,22 @@
 ## Структура
 
 ```
-scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_planner.sh, run_tests.sh,
-                         check_system.sh (+ check_scan.py, check_tf.py)
+scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_tests.sh,
+                         check_system.sh (+ check_sensors.py), spawn/remove_obstacle.sh;
+                         експерименти: run_experiment.sh, collect_results.py, analyze_experiments.py,
+                         check_route_world.py, world_model.py (карта стін зі світу Gazebo)
 src/fpv_coursework/      пакет ROS 2 (ament_python)
   config/                YAML-параметри місії, планувальника і SLAM, маршрут R03, конфіг RViz
   launch/                launch-файли
   test/                  flake8 / pep257
   fpv_coursework/
-    handlers/            обробники станів польоту (з лаби 2)
-    mission/ planning/ mapping/ follower/ safety/ telemetry/
+    flight_test_node.py  вузол місії: ROS-інтерфейси, параметри, виклики сервісів
+    handlers/            обробники станів: preflight (до зльоту), hovering, flying, landing
+    mapping/             grid.py (метри <-> клітинки), planning_grid.py (відступ, вартості)
+    planning/            astar.py (A*/Dijkstra), smoothing.py, planner.py (перевірки, метрики)
+    mission/             route.py, mission_manager.py (точки, похибка), recorder.py (JSON)
+    follower/            path_follower.py (команда швидкості)
+    obstacles/           blockage.py (перешкода на шляху, критична відстань)
 tests/                   модульні тести без симулятора
 docs/                    обґрунтування рішень, стан роботи, (далі) записка і схеми
 experiments/             сценарії T1–T5 і результати
@@ -89,7 +96,7 @@ colcon build --symlink-install
 - Дерево TF: `map -> odom` (slam_toolbox) `-> base_link` (Gazebo OdometryPublisher,
   точна поза симулятора) `-> base_scan` (robot_state_publisher).
 - `fpv_coursework/mapping/`: перетворення метри <-> клітинки (формули 5-6 методички)
-  і роздування перешкод на безпечний відступ.
+  і сітка планування (роздування перешкод на безпечний відступ, вартості клітинок).
 
 Параметри місії: `src/fpv_coursework/config/mission_params.yaml`
 (після зміни потрібен `colcon build`).
@@ -98,24 +105,23 @@ colcon build --symlink-install
 
 - Маршрут: `config/route_r03.yaml`, зміщення (dx; dy) від фактичного старту,
   абсолютна точка (x0 - dx; y0 - dy).
-- Алгоритм задається в `mission_params.yaml` (`route_planner.planner.*`):
+- Алгоритм задається в `mission_params.yaml` (`planner.*`, NFR-8):
   варіант 31 - A* (4 сусіди, манхеттенська евристика, вага 1.0). Інші алгоритми
-  додатка В - тими самими параметрами (`neighbors`, `heuristic`, `heuristic_weight`,
-  `algorithm: dijkstra`); новий алгоритм - клас `GridPlanner` + рядок у `planning/registry.py`.
+  додатка В - тими самими параметрами: `heuristic_weight` > 1 - Weighted A*,
+  `algorithm: dijkstra`, `neighbors: 8` з `heuristic: diagonal` (без зрізання кута
+  перешкоди). Вибір - `create_planner` у `planning/astar.py`; код 8 сусідів позначено
+  коментарями `8 сусідів` і видаляється окремо.
 - Карта: перешкоди роздуваються на `safety_margin` (0,5 м), невідомі клітинки
   прохідні з вартістю `unknown_cost`; карта розширюється до старту й усіх точок.
 - Згладжування (`smoothing`): `none` | `one_pass` | `until_stable` -
   ітеративне видалення вершин з перевіркою, що відрізок не зачіпає заблокованих
   клітинок (суперпокриття, включно з кутами).
-- Метрики в журналі вузла: довжина (до/після згладжування), повороти,
-  переходи по горизонталі/вертикалі і діагоналі, розгорнуті клітинки, час, мс.
+- Метрики (таблиця 7): довжина, повороти, переходи по горизонталі/вертикалі і
+  діагоналі, розгорнуті клітинки, час планування, мс (журнал і JSON результатів).
+- Перевірка маршруту без симуляції за картою стін зі світу:
+  `python3 scripts/check_route_world.py 2.0 4.5`.
 
-```bash
-./scripts/run_planner.sh                      # шлях до P1 і ланцюжок через усі точки
-./scripts/run_planner.sh smoothing:=one_pass
-```
-
-Теми: `/planned_path`, `/route_preview` (nav_msgs/Path), `/route_markers`, `/planner/status`.
+Теми для RViz: `/planned_path` (nav_msgs/Path), `/route_markers` (S і P1-P5).
 
 ## Виконання маршруту (етап 8)
 
@@ -128,9 +134,7 @@ colcon build --symlink-install
 - `handlers/flying.py`: план (A* за `/map`) -> рух -> нульова команда й утримання
   `waypoint_hold_time` -> фіксація -> наступна точка; перепланування кожні `replan_period`;
   посадка, якщо немає позиції (`position_timeout`) або шляху (`no_path_timeout`).
-- Спільні параметри обох вузлів - секція `/**` у `mission_params.yaml`.
-- Під час місії шлях публікує вузол місії (`/planned_path`); `run_planner.sh`
-  (попередній перегляд) одночасно не запускати.
+- Запис польоту для експериментів: `results_file:=шлях.json` (`mission/recorder.py`).
 
 ## Нова перешкода (етап 9)
 
@@ -174,7 +178,8 @@ python3 scripts/analyze_experiments.py                       # таблиця і
 ./scripts/run_tests.sh
 ```
 
-Модульні тести `tests/` (без симулятора і без ROS) з покриттям коду + flake8/pep257 пакета.
+Модульні тести `tests/` з покриттям коду + flake8/pep257 пакета. Тести обробників
+станів потребують оточення ROS (`run_tests.sh` його підключає), решта - лише numpy.
 Залежності: `python3-pytest`, `python3-pytest-cov`, `numpy`.
 
 ## Запозичений код

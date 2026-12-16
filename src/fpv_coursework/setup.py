@@ -31,7 +31,6 @@ setup(
     entry_points={
         'console_scripts': [
             'mission = fpv_coursework.main:main',
-            'planner = fpv_coursework.planner_node:main',
         ],
     },
 )

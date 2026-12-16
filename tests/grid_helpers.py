@@ -1,10 +1,10 @@
 """Побудова тестових карт з ASCII: '#' перешкода, '.' вільна, '?' невідома."""
 from collections import deque
+from types import SimpleNamespace
 
 import numpy as np
 
-from fpv_coursework.mapping.grid import GridGeometry
-from fpv_coursework.mapping.inflation import FREE, OCCUPIED, UNKNOWN
+from fpv_coursework.mapping.grid import FREE, GridGeometry, OCCUPIED, UNKNOWN
 from fpv_coursework.mapping.planning_grid import build_planning_grid
 
 SYMBOLS = {'#': OCCUPIED, '.': FREE, '?': UNKNOWN}
@@ -59,3 +59,9 @@ def random_grid(rng, height, width, p_occupied=0.25, p_unknown=0.0):
     p_free = 1.0 - p_occupied - p_unknown
     return rng.choice([FREE, OCCUPIED, UNKNOWN], size=(height, width),
                       p=[p_free, p_occupied, p_unknown]).astype(np.int16)
+
+
+def search(planner, cost, start, goal):
+    """Результат пошуку як об'єкт: cells, expanded_cells, found."""
+    cells, expanded = planner.search(cost, start, goal)
+    return SimpleNamespace(cells=cells, expanded_cells=expanded, found=cells is not None)

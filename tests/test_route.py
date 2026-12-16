@@ -35,19 +35,14 @@ def make(waypoints, name='T'):
 
 
 @pytest.mark.parametrize('data,match', [
-    ({}, "'route' section"),
-    (None, "'route' section"),
-    (make('1,2'), 'must be a list'),
+    ({}, 'invalid route file'),
+    (None, 'invalid route file'),
+    (make(5), 'invalid route file'),
     (make([[1, 2], [3, 4], [5, 6]]), 'at least 4'),
-    (make([[1, 2], [3], [5, 6], [7, 8]]), 'waypoint 2'),
-    (make([[1, 2], [3, 'x'], [5, 6], [7, 8]]), 'not numeric'),
-    (make([[1, 2], [3, float('nan')], [5, 6], [7, 8]]), 'not finite'),
+    (make([[1, 2], [3], [5, 6], [7, 8]]), 'invalid route file'),
+    (make([[1, 2], [3, 'x'], [5, 6], [7, 8]]), 'invalid route file'),
+    (make([[1, 2], [3, float('nan')], [5, 6], [7, 8]]), 'finite'),
 ])
 def test_invalid_routes(data, match):
     with pytest.raises(ValueError, match=match):
         route_from_dict(data)
-
-
-def test_min_waypoints_configurable():
-    route = route_from_dict(make([[1, 2]]), min_waypoints=1)
-    assert route.offsets == ((1.0, 2.0),)

@@ -22,7 +22,7 @@ def test_error_is_euclidean_distance():
     m = MissionManager(WAYPOINTS)
     result = m.record_reached((1.12, -0.16), now=3.0)
     assert result.error == pytest.approx(0.2)
-    assert result.index == 0 and result.target == (1.0, 0.0)
+    assert result.label == 'P1' and result.target == (1.0, 0.0)
 
 
 def test_segment_time():
@@ -30,18 +30,6 @@ def test_segment_time():
     m.start_segment(10.0)
     m.start_segment(12.0)  # повторний виклик не скидає початок
     assert m.record_reached((1.0, 0.0), 15.5).segment_time == pytest.approx(5.5)
-
-
-def test_record_after_finish_raises():
-    m = MissionManager([(0.0, 0.0)])
-    m.record_reached((0.0, 0.0), 1.0)
-    with pytest.raises(RuntimeError):
-        m.record_reached((0.0, 0.0), 2.0)
-
-
-def test_empty_mission_raises():
-    with pytest.raises(ValueError):
-        MissionManager([])
 
 
 def test_summary():

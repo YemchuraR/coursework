@@ -13,8 +13,7 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
-from .grid import GridGeometry
-from .inflation import FREE, OCCUPIED
+from fpv_coursework.mapping.grid import FREE, GridGeometry, OCCUPIED
 
 Pose2D = Tuple[float, float, float]  # x, y, yaw (рад)
 
@@ -122,7 +121,7 @@ def rasterize(walls: Sequence[Box], geometry: GridGeometry) -> np.ndarray:
 
 
 class WorldMap:
-    """Об'єкт із полями як у nav_msgs/OccupancyGrid (info, data) - для MapPathPlanner."""
+    """Об'єкт із полями як у nav_msgs/OccupancyGrid (info, data) - для MapPlanner."""
 
     def __init__(self, walls: Sequence[Box], geometry: GridGeometry):
         self.walls = list(walls)

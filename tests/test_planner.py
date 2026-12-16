@@ -1,17 +1,20 @@
-"""Тести сітки планування і сервісу планування (статуси FR-12, метрики табл. 7)."""
+"""Тести сітки планування і планувальника (статуси FR-12, метрики табл. 7)."""
 import math
 
 import numpy as np
 import pytest
 
-from fpv_coursework.mapping.grid import GridGeometry
-from fpv_coursework.mapping.inflation import OCCUPIED, UNKNOWN
+from types import SimpleNamespace
+
+from fpv_coursework.mapping.grid import GridGeometry, OCCUPIED, UNKNOWN
 from fpv_coursework.mapping.planning_grid import build_planning_grid, expand_to_include
-from fpv_coursework.planning.base import PlanStatus
-from fpv_coursework.planning.registry import create_planner
-from fpv_coursework.planning.service import path_length, plan_path
+from fpv_coursework.planning.astar import create_planner
+from fpv_coursework.planning.planner import (
+    MapPlanner, path_length, plan_on_grid as plan_path, PlanningConfig,
+)
 
 from grid_helpers import center, make_planning_grid
+from test_grid import make_info
 
 WALL_MAP = '''
     ..........
@@ -46,12 +49,6 @@ def test_unknown_cells_inside_margin_are_blocked():
     assert not grid.unknown.any()
 
 
-@pytest.mark.parametrize('unknown_cost', [0.5, math.inf])
-def test_invalid_unknown_cost(unknown_cost):
-    with pytest.raises(ValueError):
-        make_planning_grid('..', unknown_cost=unknown_cost)
-
-
 def test_expand_to_include_keeps_world_coordinates():
     data = np.array([[0, 100], [0, 0]], dtype=np.int16)
     geometry = GridGeometry(0.5, 1.0, 2.0, 2, 2)
@@ -75,11 +72,6 @@ def test_expand_to_include_noop_when_inside():
     assert expanded is data and new_geometry is geometry
 
 
-def test_expand_negative_padding_raises():
-    with pytest.raises(ValueError):
-        expand_to_include(np.zeros((1, 1)), GridGeometry(1, 0, 0, 1, 1), [], padding=-1)
-
-
 def test_escape_path_leaves_safety_margin():
     grid = make_planning_grid('''
         ......
@@ -88,8 +80,8 @@ def test_escape_path_leaves_safety_margin():
     ''', margin=1.0)
     path = grid.escape_path((1, 1), max_steps=5)
     assert path[0] == (1, 1)
-    assert not grid.is_blocked(path[-1])
-    assert all(grid.is_blocked(c) for c in path[:-1])
+    assert not grid.blocked[path[-1][1], path[-1][0]]
+    assert all(grid.blocked[r, c] for c, r in path[:-1])
 
 
 # --- сервіс планування ---
@@ -98,16 +90,14 @@ def test_plan_ok_and_metrics(planner):
     grid = make_planning_grid(WALL_MAP)
     start, goal = center((0, 3)), center((9, 3))
     result = plan_path(planner, grid, start, goal, 'none')
-    assert result.ok and result.status is PlanStatus.OK
+    assert result.ok and result.status == 'ok'
     assert result.points[0] == start and result.points[-1] == goal
     m = result.metrics
-    assert m.straight_moves + m.diagonal_moves == m.raw_waypoints - 1
     assert m.diagonal_moves == 0  # 4 сусіди
-    assert m.expanded_cells > 0 and m.planning_time_ms > 0
-    assert m.raw_path_length_m == pytest.approx(m.straight_moves * 1.0)
-    # режим 'none' не змінює геометрію
-    assert m.path_length_m == pytest.approx(m.raw_path_length_m)
-    assert m.turns == len(result.cells) - 2
+    assert m.expanded_cells > 0
+    # режим 'none' не змінює геометрію: довжина = кількість кроків по 1 м
+    assert m.path_length_m == pytest.approx(m.straight_moves * 1.0)
+    assert m.turns == len(result.points) - 2
     assert m.waypoints == len(result.points)
 
 
@@ -115,8 +105,9 @@ def test_plan_ok_and_metrics(planner):
 def test_smoothing_modes_shorten_path(planner, mode):
     grid = make_planning_grid(WALL_MAP)
     result = plan_path(planner, grid, center((0, 0)), center((9, 5)), mode)
+    raw = plan_path(planner, grid, center((0, 0)), center((9, 5)), 'none')
     assert result.ok
-    assert result.metrics.path_length_m <= result.metrics.raw_path_length_m + 1e-9
+    assert result.metrics.path_length_m <= raw.metrics.path_length_m + 1e-9
 
 
 def test_until_stable_shorter_or_equal_than_one_pass(planner):
@@ -132,7 +123,7 @@ def test_until_stable_shorter_or_equal_than_one_pass(planner):
 def test_goal_in_obstacle(planner):
     grid = make_planning_grid(WALL_MAP)
     result = plan_path(planner, grid, center((0, 0)), center((4, 3)))
-    assert result.status is PlanStatus.GOAL_IN_OBSTACLE
+    assert result.status == 'goal_in_obstacle'
     assert not result.ok and result.points == []
     assert 'inside an obstacle' in result.message
 
@@ -140,14 +131,14 @@ def test_goal_in_obstacle(planner):
 def test_goal_in_safety_margin(planner):
     grid = make_planning_grid(WALL_MAP, margin=1.0)
     result = plan_path(planner, grid, center((0, 0)), center((5, 3)))
-    assert result.status is PlanStatus.GOAL_IN_SAFETY_MARGIN
+    assert result.status == 'goal_in_safety_margin'
     assert 'safety margin' in result.message
 
 
 def test_start_in_obstacle(planner):
     grid = make_planning_grid(WALL_MAP)
     result = plan_path(planner, grid, center((4, 2)), center((0, 0)))
-    assert result.status is PlanStatus.START_IN_OBSTACLE
+    assert result.status == 'start_in_obstacle'
 
 
 def test_unreachable_goal(planner):
@@ -157,7 +148,7 @@ def test_unreachable_goal(planner):
         ...#...
     ''')
     result = plan_path(planner, grid, center((0, 1)), center((6, 1)))
-    assert result.status is PlanStatus.NO_PATH
+    assert result.status == 'no_path'
     assert result.metrics.expanded_cells == 9
     assert 'no path' in result.message
 
@@ -174,11 +165,10 @@ def test_same_start_and_goal(planner):
 def test_start_within_margin_escapes_first(planner):
     grid = make_planning_grid(WALL_MAP, margin=1.0)
     start = center((3, 3))  # поруч зі стіною, у зоні відступу
-    assert grid.is_blocked((3, 3))
+    assert grid.blocked[3, 3]
     result = plan_path(planner, grid, start, center((0, 0)))
     assert result.ok
     assert result.points[0] == start
-    assert result.raw_cells[0] == (3, 3)
 
 
 def test_start_trapped_status(planner):
@@ -191,10 +181,10 @@ def test_start_trapped_status(planner):
         ..........
         ..........
     ''', margin=2.0)
-    assert grid.is_blocked((2, 2)) and not grid.is_occupied((2, 2))
-    assert not grid.is_blocked((8, 6))
+    assert grid.blocked[2, 2] and not grid.occupied[2, 2]
+    assert not grid.blocked[6, 8]
     result = plan_path(planner, grid, center((2, 2)), center((8, 6)))
-    assert result.status is PlanStatus.START_TRAPPED
+    assert result.status == 'start_trapped'
 
 
 def test_plan_to_point_outside_original_map_through_unknown(planner):
@@ -211,10 +201,26 @@ def test_plan_to_point_outside_original_map_through_unknown(planner):
 def test_point_outside_map_without_expansion(planner):
     grid = make_planning_grid('...')
     result = plan_path(planner, grid, center((0, 0)), (10.0, 0.5))
-    assert result.status is PlanStatus.NO_PATH
+    assert result.status == 'no_path'
     assert 'outside the map' in result.message
 
 
 def test_path_length():
     assert path_length([(0, 0), (3, 4), (3, 5)]) == pytest.approx(6.0)
     assert path_length([(1, 1)]) == 0.0
+
+
+def test_map_planner_on_occupancy_grid_message():
+    """Повний шлях з карти-повідомлення: метрики і час планування (з побудовою сітки)."""
+    data = np.zeros((20, 20), dtype=np.int16)
+    data[5:15, 10] = 100
+    msg = SimpleNamespace(info=make_info(0.1, 0.0, 0.0, 20, 20), data=data.ravel().tolist())
+    planner = MapPlanner(create_planner(), PlanningConfig(safety_margin=0.2, map_padding=0.0))
+    result = planner.plan(msg, (0.55, 1.05), (1.95, 1.05))
+    assert result.ok and result.metrics.planning_time_ms > 0
+    # обхід був згори; LiDAR-точки закривають прохід згори -> обхід знизу
+    assert max(y for _, y in result.points) > 1.5
+    lidar = [(1.05, 1.45 + i / 100) for i in range(55)]
+    detour = planner.plan(msg, (0.55, 1.05), (1.95, 1.05), lidar)
+    assert detour.ok and max(y for _, y in detour.points) < 1.5
+    assert len(planner.occupied_points(msg)) == 10

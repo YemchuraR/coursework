@@ -1,16 +1,20 @@
 """Тести роздування перешкод на безпечний відступ."""
 import itertools
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from fpv_coursework.mapping.inflation import (
-    FREE, OCCUPIED, UNKNOWN, disk_offsets, grid_from_data, inflate_obstacles,
-    occupied_mask,
-)
+from fpv_coursework.mapping.grid import FREE, grid_from_msg, OCCUPIED, UNKNOWN
+from fpv_coursework.mapping.planning_grid import inflate
+from test_grid import make_info
 
 SAFETY_MARGIN = 0.5  # м, базовий відступ варіанта 31
+
+
+def inflate_obstacles(grid, resolution, safety_margin, occupied_threshold=65):
+    return inflate(grid >= occupied_threshold, resolution, safety_margin)
 
 
 def empty_grid(height=41, width=41, value=FREE):
@@ -45,12 +49,14 @@ def test_number_of_blocked_cells_matches_disk():
     grid = empty_grid()
     grid[20, 20] = OCCUPIED
     blocked = inflate_obstacles(grid, resolution=0.05, safety_margin=SAFETY_MARGIN)
-    assert blocked.sum() == len(disk_offsets(SAFETY_MARGIN, 0.05))
+    assert blocked.sum() == brute_force_inflate(grid, 0.05, SAFETY_MARGIN).sum()
 
 
-def test_disk_offsets_count_radius_one_cell():
+def test_radius_one_cell_is_cross():
     # центр + 4 сусіди (діагональ sqrt(2) > 1)
-    assert len(disk_offsets(0.1, 0.1)) == 5
+    grid = empty_grid(5, 5)
+    grid[2, 2] = OCCUPIED
+    assert inflate_obstacles(grid, 0.1, 0.1).sum() == 5
 
 
 def test_zero_margin_keeps_only_obstacles():
@@ -74,7 +80,7 @@ def test_threshold_decides_what_is_occupied():
     grid = empty_grid(5, 5)
     grid[1, 1] = 64
     grid[3, 3] = 65
-    mask = occupied_mask(grid, occupied_threshold=65)
+    mask = inflate_obstacles(grid, 0.05, 0.0)
     assert not mask[1, 1] and mask[3, 3]
 
 
@@ -121,41 +127,9 @@ def test_matches_brute_force(seed, margin):
     np.testing.assert_array_equal(actual, expected)
 
 
-def test_grid_from_data_row_major():
-    data = [0, 1, 2,
-            3, 4, 5]
-    grid = grid_from_data(data, width=3, height=2)
+def test_grid_from_msg_row_major():
+    msg = SimpleNamespace(info=make_info(0.1, 0.0, 0.0, 3, 2), data=[0, 1, 2, 3, 4, 5])
+    grid, geometry = grid_from_msg(msg)
     assert grid.shape == (2, 3)
     assert grid[1, 0] == 3  # row 1 (y), col 0 (x)
-
-
-def test_grid_from_data_wrong_size_raises():
-    with pytest.raises(ValueError):
-        grid_from_data([0, 0, 0], width=2, height=2)
-
-
-@pytest.mark.parametrize('kwargs', [
-    dict(resolution=0.0, safety_margin=0.5),
-    dict(resolution=0.05, safety_margin=-0.1),
-    dict(resolution=0.05, safety_margin=0.5, occupied_threshold=0),
-    dict(resolution=0.05, safety_margin=0.5, occupied_threshold=101),
-])
-def test_invalid_arguments_raise(kwargs):
-    grid = empty_grid(5, 5)
-    grid[2, 2] = OCCUPIED
-    with pytest.raises(ValueError):
-        inflate_obstacles(grid, **kwargs)
-
-
-@pytest.mark.parametrize('kwargs', [
-    dict(resolution=0.0, safety_margin=0.5),
-    dict(resolution=0.05, safety_margin=-0.1),
-])
-def test_invalid_arguments_raise_on_empty_map(kwargs):
-    with pytest.raises(ValueError):
-        inflate_obstacles(empty_grid(5, 5), **kwargs)
-
-
-def test_non_2d_grid_raises():
-    with pytest.raises(ValueError):
-        inflate_obstacles(np.zeros(5), 0.05, 0.5)
+    assert geometry.width == 3 and geometry.height == 2

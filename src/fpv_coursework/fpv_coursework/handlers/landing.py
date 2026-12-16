@@ -1,35 +1,24 @@
-from functools import partial
-from typing import TYPE_CHECKING
-
+"""Посадка (FR-11) і завершення місії: успіх або Mission aborted з причиною."""
 from ..flight_state import FlightState
-from .handler import FlightStateHandler
-
-if TYPE_CHECKING:
-    from ..flight_test_node import FlightTestNode
 
 
-class LandingHandler(FlightStateHandler):
-    def handle(self, node: "FlightTestNode") -> None:
+class LandingHandler:
+    def handle(self, node):
         if not node.request_in_progress:
-            node.call_mode_switch(
-                node.LAND_MODE,
-                partial(self.land_mode_callback, node),
-            )
+            node.switch_mode(node.LAND_MODE, 'LAND', FlightState.WAITING_FOR_LANDING)
 
-    def land_mode_callback(self, node: "FlightTestNode", future) -> None:
-        node.request_in_progress = False
-        try:
-            response = future.result()
-        except Exception as error:
-            node.fail(f"LAND mode request failed: {error}")
+
+class WaitingForLandingHandler:
+    def handle(self, node):
+        if node.status is None or node.status.flying:
             return
-
-        if not response.status or response.curr_mode != node.LAND_MODE:
-            node.fail(
-                f"Could not enable LAND mode, current mode: "
-                f"{response.curr_mode}"
-            )
-            return
-
-        node.get_logger().info("LAND mode enabled")
-        node.state = FlightState.WAITING_FOR_LANDING
+        node.get_logger().info(f'Landing completed, altitude above start '
+                               f'{node.relative_altitude() or 0.0:.2f} m')
+        node.recorder.mark('landed', node.now_sec())
+        if node.abort_reason:
+            node.get_logger().error(f'Mission aborted: {node.abort_reason}')
+            node.write_results('aborted', node.abort_reason)
+        else:
+            node.get_logger().info('Mission completed successfully')
+            node.write_results('success')
+        node.state = FlightState.FINISHED

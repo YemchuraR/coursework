@@ -13,7 +13,7 @@ set -e
 if [ $# -lt 2 ]; then sed -n '2,11p' "$0"; exit 1; fi
 MODE=$1; NAME=$2; shift 2
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-RUNS="$(dirname "$SCRIPTS")/experiments/runs"
+RUNS="${RUNS_DIR:-$(dirname "$SCRIPTS")/experiments/runs}"  # RUNS_DIR - інша папка
 mkdir -p "$RUNS"
 SIM_LOG="$RUNS/$NAME.sim.log"
 

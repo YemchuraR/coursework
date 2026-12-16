@@ -4,14 +4,20 @@ import math
 import numpy as np
 import pytest
 
-from fpv_coursework.planning.registry import create_planner
-from fpv_coursework.planning.service import path_length
+from fpv_coursework.planning.astar import create_planner
+from fpv_coursework.planning.planner import path_length
 from fpv_coursework.planning.smoothing import (
-    count_turns, line_of_sight, remove_collinear, smooth_path, smoothing_pass,
-    supercover_line,
+    count_turns, remove_collinear, smooth_path, smoothing_pass, supercover_line,
 )
 
-from grid_helpers import make_planning_grid, random_grid
+from grid_helpers import make_planning_grid, random_grid, search as run_search
+
+
+def line_of_sight(traversable):
+    """Відрізок вільний, якщо всі клітинки суперпокриття прохідні."""
+    h, w = traversable.shape
+    return lambda a, b: all(0 <= c < w and 0 <= r < h and traversable[r, c]
+                            for c, r in supercover_line(a, b))
 
 
 def staircase(n):
@@ -141,7 +147,7 @@ def test_smoothing_does_not_cut_into_unknown_from_known_space():
     # шлях в обхід невідомої зони по відомих клітинках
     cells = [(0, 0), (0, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2)]
     result = smooth_path(cells, traversable, 'until_stable', grid.unknown)
-    assert all(not grid.is_unknown(c) for a, b in zip(result, result[1:])
+    assert all(not grid.unknown[c[1], c[0]] for a, b in zip(result, result[1:])
                for c in supercover_line(a, b))
 
 
@@ -177,7 +183,7 @@ def test_modes_on_random_maps(seed):
     traversable = np.isfinite(grid.cost)
     free = np.argwhere(traversable)
     start, goal = tuple(free[0][::-1]), tuple(free[-1][::-1])
-    search = create_planner('astar').search(grid.cost, start, goal)
+    search = run_search(create_planner('astar'), grid.cost, start, goal)
     if not search.found:
         pytest.skip('no path on this random map')
     visible = line_of_sight(traversable)

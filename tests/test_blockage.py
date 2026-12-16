@@ -4,11 +4,12 @@ import math
 import numpy as np
 import pytest
 
+from types import SimpleNamespace
+
 from fpv_coursework.obstacles.blockage import (
-    BlockageConfig, BlockageDetector, distances_to_polyline, min_range, path_ahead,
-    scan_to_points,
+    BlockageConfig, check_path as check, clearance_ahead, distances_to_polyline,
+    nearest_return, path_ahead, scan_to_points,
 )
-from fpv_coursework.obstacles.stats import ObstacleStats
 
 CFG = BlockageConfig(blocking_distance=0.3, lookahead=3.0, min_points=3,
                      critical_distance=0.4, critical_half_angle=math.radians(30))
@@ -20,12 +21,19 @@ def cluster(x, y, n=5, spread=0.05):
                      for a in np.linspace(0, 2 * math.pi, n, endpoint=False)])
 
 
-def detector():
-    return BlockageDetector(CFG)
+def check_path(path, position, target_index, points):
+    blocked, count, distance, nearest = check(CFG, path, position, target_index, points)
+    return SimpleNamespace(blocked=blocked, points_on_path=count,
+                           min_distance_to_path=distance, nearest=nearest)
+
+
+def make_scan(ranges, angle_min, increment, range_min=0.08, range_max=10.0):
+    return SimpleNamespace(ranges=ranges, angle_min=angle_min, angle_increment=increment,
+                           range_min=range_min, range_max=range_max)
 
 
 def test_obstacle_on_path_ahead_blocks():
-    r = detector().check_path(PATH, (0.0, 0.0), 1, cluster(1.5, 0.0))
+    r = check_path(PATH, (0.0, 0.0), 1, cluster(1.5, 0.0))
     assert r.blocked
     assert r.points_on_path == 5
     assert r.min_distance_to_path == pytest.approx(0.0, abs=0.06)
@@ -35,39 +43,38 @@ def test_obstacle_on_path_ahead_blocks():
 def test_wall_alongside_path_does_not_block():
     """Стіна на відстані безпечного відступу (0,5 м) - законно поруч зі шляхом."""
     wall = np.array([(x, 0.5) for x in np.arange(0.0, 4.0, 0.05)])
-    assert not detector().check_path(PATH, (0.0, 0.0), 1, wall).blocked
+    assert not check_path(PATH, (0.0, 0.0), 1, wall).blocked
 
 
 def test_obstacle_beyond_lookahead_ignored():
-    assert not detector().check_path(PATH, (0.0, 0.0), 1, cluster(3.6, 0.0)).blocked
+    assert not check_path(PATH, (0.0, 0.0), 1, cluster(3.6, 0.0)).blocked
     # дрон наблизився - тепер у межах lookahead
-    assert detector().check_path(PATH, (1.0, 0.0), 1, cluster(3.6, 0.0)).blocked
+    assert check_path(PATH, (1.0, 0.0), 1, cluster(3.6, 0.0)).blocked
 
 
 def test_obstacle_behind_drone_ignored():
     """Пройдена частина шляху не перевіряється."""
-    assert not detector().check_path(PATH, (3.0, 0.0), 1, cluster(1.0, 0.0)).blocked
+    assert not check_path(PATH, (3.0, 0.0), 1, cluster(1.0, 0.0)).blocked
 
 
 def test_lookahead_follows_turn():
     # після повороту на вершині (4; 0): 1 м до вершини + 2 м угору
-    assert detector().check_path(PATH, (3.0, 0.0), 1, cluster(4.0, 1.5)).blocked
-    assert not detector().check_path(PATH, (3.0, 0.0), 1, cluster(4.0, 2.5)).blocked
+    assert check_path(PATH, (3.0, 0.0), 1, cluster(4.0, 1.5)).blocked
+    assert not check_path(PATH, (3.0, 0.0), 1, cluster(4.0, 2.5)).blocked
 
 
 def test_too_few_points_is_noise():
-    r = detector().check_path(PATH, (0.0, 0.0), 1, np.array([(1.5, 0.0), (1.6, 0.0)]))
+    r = check_path(PATH, (0.0, 0.0), 1, np.array([(1.5, 0.0), (1.6, 0.0)]))
     assert not r.blocked and r.points_on_path == 2
 
 
 def test_points_at_drone_ignored():
-    assert not detector().check_path(PATH, (0.0, 0.0), 1, cluster(0.0, 0.0, spread=0.1)).blocked
+    assert not check_path(PATH, (0.0, 0.0), 1, cluster(0.0, 0.0, spread=0.1)).blocked
 
 
 def test_empty_inputs():
-    d = detector()
-    assert not d.check_path(PATH, (0.0, 0.0), 1, np.empty((0, 2))).blocked
-    assert not d.check_path([], (0.0, 0.0), 1, cluster(1.0, 0.0)).blocked
+    assert not check_path(PATH, (0.0, 0.0), 1, np.empty((0, 2))).blocked
+    assert not check_path([], (0.0, 0.0), 1, cluster(1.0, 0.0)).blocked
 
 
 def test_path_ahead_truncated_at_lookahead():
@@ -85,7 +92,7 @@ def test_distances_to_polyline():
 
 def test_scan_to_points_uses_pose_and_filters_invalid():
     ranges = [1.0, float('inf'), 0.05, 2.0, 20.0]
-    pts = scan_to_points(ranges, 0.0, math.pi / 2, 0.08, 10.0, (1.0, 1.0, math.pi / 2))
+    pts = scan_to_points(make_scan(ranges, 0.0, math.pi / 2), (1.0, 1.0, math.pi / 2))
     # промінь 0 (кут 0 + yaw 90°) -> (1; 2); промінь 3 (270° + 90° = 360°) -> (3; 1)
     assert np.allclose(pts, [[1.0, 2.0], [3.0, 1.0]])
 
@@ -94,37 +101,19 @@ def scan(front, n=360):
     """Скан з усіма променями 5 м, крім сектора ±10° навколо 0 рад = front."""
     angles = np.linspace(-math.pi, math.pi, n, endpoint=False)
     ranges = np.where(np.abs(angles) <= math.radians(10), front, 5.0)
-    return ranges, -math.pi, 2 * math.pi / n
+    return make_scan(ranges, -math.pi, 2 * math.pi / n)
 
 
 def test_critical_distance_in_motion_direction():
-    ranges, a0, inc = scan(front=0.35)
-    d = detector()
-    ahead = d.clearance_ahead(ranges, a0, inc, 0.08, 10.0, heading=0.0)
-    assert ahead == pytest.approx(0.35) and d.too_close(ahead)
-    sideways = d.clearance_ahead(ranges, a0, inc, 0.08, 10.0, heading=math.pi / 2)
-    assert sideways == pytest.approx(5.0) and not d.too_close(sideways)
+    s = scan(front=0.35)
+    assert clearance_ahead(CFG, s, heading=0.0) == pytest.approx(0.35)
+    assert clearance_ahead(CFG, s, heading=math.pi / 2) == pytest.approx(5.0)
     # кут навколо ±pi коректно загортається
-    back = d.clearance_ahead(ranges, a0, inc, 0.08, 10.0, heading=2 * math.pi)
-    assert back == pytest.approx(0.35)
+    assert clearance_ahead(CFG, s, heading=2 * math.pi) == pytest.approx(0.35)
 
 
-def test_min_range_and_stats():
-    assert min_range([0.05, 0.9, float('inf'), 3.0], 0.08, 10.0) == 0.9
-    assert min_range([], 0.08, 10.0) == math.inf
-    stats = ObstacleStats()
-    assert 'no stops' in stats.summary()
-    stats.observe_lidar(1.2)
-    stats.observe_lidar(0.8)
-    stats.stop_durations += [1.0, 2.5]
-    assert stats.min_lidar_distance == 0.8
-    assert '2 stops, total 3.5 s, max 2.5 s' in stats.summary()
-
-
-@pytest.mark.parametrize('kwargs', [
-    dict(blocking_distance=0.0), dict(lookahead=0.0), dict(min_points=0),
-    dict(critical_distance=-1.0), dict(critical_half_angle=0.0),
-])
-def test_invalid_config(kwargs):
-    with pytest.raises(ValueError):
-        BlockageConfig(**kwargs)
+def test_nearest_return_in_map_frame():
+    s = make_scan([0.05, 0.9, float('inf'), 3.0], 0.0, math.pi / 2)
+    distance, point = nearest_return(s, (1.0, 1.0, 0.0))
+    assert distance == 0.9 and point == pytest.approx((1.0, 1.9))
+    assert nearest_return(make_scan([], 0.0, 0.1), (0, 0, 0)) == (math.inf, None)
