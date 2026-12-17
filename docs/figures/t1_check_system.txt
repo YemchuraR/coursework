@@ -1,0 +1,27 @@
+Теми:
+  [OK]      /ap/v1/status
+  [OK]      /ap/v1/cmd_vel
+  [OK]      /odometry
+  [OK]      /scan
+  [OK]      /tf
+  [OK]      /tf_static
+  [OK]      /clock
+Сервіси:
+  [OK]      /ap/v1/prearm_check
+  [OK]      /ap/v1/mode_switch
+  [OK]      /ap/v1/arm_motors
+  [OK]      /ap/v1/experimental/takeoff
+Дані (одне повідомлення за 10 с):
+  [OK]      /ap/v1/status
+  [OK]      /odometry
+  [OK]      /scan
+  [OK]      /tf
+SLAM:
+  [OK]      /map: 243x216 клітинок
+LiDAR і TF:
+  [OK]      /scan: 640 з 640 променів, найближча 1.08 м
+  [OK]      TF map -> odom (0.00; 0.00; -0.19)
+  [OK]      TF odom -> base_link (2.00; 4.50; 0.19)
+  [OK]      TF base_link -> base_scan (0.00; 0.00; 0.08)
+
+Т1: система готова до виконання місії

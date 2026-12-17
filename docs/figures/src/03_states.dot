@@ -1,0 +1,43 @@
+// Діаграма станів місії (FlightState, handlers.py)
+digraph states {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, nodesep=0.5, ranksep=0.45,
+         ];
+  node  [shape=box, style="rounded,filled", fillcolor="#eaf2fb", fontname="DejaVu Sans", fontsize=10];
+  edge  [fontname="DejaVu Sans", fontsize=9];
+
+  init [shape=circle, label="", width=0.2, style=filled, fillcolor=black];
+  W  [label="WAITING_FOR_SYSTEM\nочікування статусу, одометрії, сервісів"];
+  P  [label="PREARM_CHECK\n/ap/v1/prearm_check\nповтор кожні 3 с"];
+  G  [label="SETTING_GUIDED\n/ap/v1/mode_switch (GUIDED)"];
+  A  [label="ARMING\n/ap/v1/arm_motors"];
+  T  [label="TAKING_OFF\n/ap/v1/experimental/takeoff (2 м)"];
+  H  [label="HOVERING\nнабір висоти 2 ± 0,15 м,\nутримання 2 с"];
+  F  [label="FLYING\nP1 → … → P5: план A*, рух,\nутримання на точці,\nреакція на перешкоди", fillcolor="#d7ecd9"];
+  L  [label="LANDING\n/ap/v1/mode_switch (LAND)"];
+  WL [label="WAITING_FOR_LANDING\nочікування status.flying = false"];
+  FIN [label="FINISHED\nMission completed successfully\nабо Mission aborted: <причина>", fillcolor="#e0e0e0"];
+  E  [label="ERROR\nвідмова сервісу, роззброєння", fillcolor="#f8d7d7"];
+
+  init -> W;
+  W -> P [label="ArduPilot і сервіси доступні"];
+  P -> P [label="not armable,\n< 120 с"];
+  P -> G [label="success"];
+  G -> A [label="curr_mode = GUIDED"];
+  A -> T [label="result = true"];
+  T -> H [label="команду прийнято"];
+  H -> F [label="висота в допуску 2 с"];
+  F -> L [label="усі точки досягнуто"];
+  L -> WL [label="curr_mode = LAND"];
+  WL -> FIN [label="приземлився"];
+
+  // безпечне завершення (abort -> LANDING)
+  H -> L [label="тайм-аут зльоту 30 с", color="#c77700", fontcolor="#c77700", style=dashed];
+  F -> L [label="abort: немає позиції / LiDAR / шляху,\nтайм-аут ділянки чи місії,\nнемає шляху після блокування 15 с",
+          color="#c77700", fontcolor="#c77700", style=dashed];
+
+  // помилки
+  {P G A T} -> E [color="#c62828", fontcolor="#c62828", style=dashed];
+  H -> E [color="#c62828", style=dashed];
+  F -> E [color="#c62828", style=dashed, label="неочікуване\nроззброєння", fontcolor="#c62828"];
+  {rank=same; F; E}
+}

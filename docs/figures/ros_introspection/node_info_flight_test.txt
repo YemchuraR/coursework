@@ -1,0 +1,31 @@
+/flight_test
+  Subscribers:
+    /ap/v1/status: ardupilot_msgs/msg/Status
+    /clock: rosgraph_msgs/msg/Clock
+    /map: nav_msgs/msg/OccupancyGrid
+    /odometry: nav_msgs/msg/Odometry
+    /scan: sensor_msgs/msg/LaserScan
+    /tf: tf2_msgs/msg/TFMessage
+    /tf_static: tf2_msgs/msg/TFMessage
+  Publishers:
+    /ap/v1/cmd_vel: geometry_msgs/msg/TwistStamped
+    /parameter_events: rcl_interfaces/msg/ParameterEvent
+    /planned_path: nav_msgs/msg/Path
+    /rosout: rcl_interfaces/msg/Log
+    /route_markers: visualization_msgs/msg/MarkerArray
+  Service Servers:
+    /flight_test/describe_parameters: rcl_interfaces/srv/DescribeParameters
+    /flight_test/get_parameter_types: rcl_interfaces/srv/GetParameterTypes
+    /flight_test/get_parameters: rcl_interfaces/srv/GetParameters
+    /flight_test/list_parameters: rcl_interfaces/srv/ListParameters
+    /flight_test/set_parameters: rcl_interfaces/srv/SetParameters
+    /flight_test/set_parameters_atomically: rcl_interfaces/srv/SetParametersAtomically
+  Service Clients:
+    /ap/v1/arm_motors: ardupilot_msgs/srv/ArmMotors
+    /ap/v1/experimental/takeoff: ardupilot_msgs/srv/Takeoff
+    /ap/v1/mode_switch: ardupilot_msgs/srv/ModeSwitch
+    /ap/v1/prearm_check: std_srvs/srv/Trigger
+  Action Servers:
+
+  Action Clients:
+

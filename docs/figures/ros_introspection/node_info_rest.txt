@@ -1,0 +1,78 @@
+== /ap_v1
+/ap_v1
+  Subscribers:
+    /ap/v1/cmd_gps_pose: ardupilot_msgs/msg/GlobalPosition
+    /ap/v1/cmd_vel: geometry_msgs/msg/TwistStamped
+    /ap/v1/joy: sensor_msgs/msg/Joy
+    /ap/v1/tf: tf2_msgs/msg/TFMessage
+    /clock: rosgraph_msgs/msg/Clock
+  Publishers:
+    /ap/v1/airspeed: ardupilot_msgs/msg/Airspeed
+    /ap/v1/battery: sensor_msgs/msg/BatteryState
+    /ap/v1/clock: rosgraph_msgs/msg/Clock
+    /ap/v1/geopose/filtered: geographic_msgs/msg/GeoPoseStamped
+    /ap/v1/goal_lla: geographic_msgs/msg/GeoPointStamped
+    /ap/v1/gps_global_origin/filtered: geographic_msgs/msg/GeoPointStamped
+    /ap/v1/imu/experimental/data: sensor_msgs/msg/Imu
+    /ap/v1/navsat: sensor_msgs/msg/NavSatFix
+    /ap/v1/pose/filtered: geometry_msgs/msg/PoseStamped
+    /ap/v1/rc: ardupilot_msgs/msg/Rc
+    /ap/v1/status: ardupilot_msgs/msg/Status
+    /ap/v1/tf_static: tf2_msgs/msg/TFMessage
+    /ap/v1/time: builtin_interfaces/msg/Time
+    /ap/v1/twist/filtered: geometry_msgs/msg/TwistStamped
+  Service Servers:
+    /ap/v1/arm_motors: ardupilot_msgs/srv/ArmMotors
+    /ap/v1/experimental/takeoff: ardupilot_msgs/srv/Takeoff
+    /ap/v1/mode_switch: ardupilot_msgs/srv/ModeSwitch
+    /ap/v1/prearm_check: std_srvs/srv/Trigger
+  Service Clients:
+
+  Action Servers:
+== /relay
+/relay
+  Subscribers:
+    /gz/tf: tf2_msgs/msg/TFMessage
+  Publishers:
+    /tf: tf2_msgs/msg/TFMessage
+  Service Servers:
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+== /ros_gz_bridge
+/ros_gz_bridge
+  Subscribers:
+  Publishers:
+    /battery: sensor_msgs/msg/BatteryState
+    /clock: rosgraph_msgs/msg/Clock
+    /gz/tf: tf2_msgs/msg/TFMessage
+    /gz/tf_static: tf2_msgs/msg/TFMessage
+    /imu: sensor_msgs/msg/Imu
+    /joint_states: sensor_msgs/msg/JointState
+    /odometry: nav_msgs/msg/Odometry
+    /scan: sensor_msgs/msg/LaserScan
+  Service Servers:
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+
+== /robot_state_publisher
+/robot_state_publisher
+  Subscribers:
+    /joint_states: sensor_msgs/msg/JointState
+  Publishers:
+    /robot_description: std_msgs/msg/String
+    /tf: tf2_msgs/msg/TFMessage
+    /tf_static: tf2_msgs/msg/TFMessage
+  Service Servers:
+  Service Clients:
+
+  Action Servers:
+
+  Action Clients:
+

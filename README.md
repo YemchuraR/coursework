@@ -181,6 +181,9 @@ python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишаєть
 
 Результати і аналіз: [docs/experiments.md](docs/experiments.md).
 
+Ілюстрації для пояснювальної записки (схеми, карти, знімки польоту, тести):
+[docs/figures/README.md](docs/figures/README.md).
+
 ## Тести
 
 ```bash

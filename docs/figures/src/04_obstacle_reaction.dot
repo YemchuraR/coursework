@@ -1,0 +1,31 @@
+// Реакція на перешкоду в стані FLYING (п. 8.4, flying.py), один такт 10 Гц
+digraph flying {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, nodesep=0.4, ranksep=0.35,
+         ];
+  node  [shape=box, style="rounded,filled", fillcolor="#eaf2fb", fontname="DejaVu Sans", fontsize=10];
+  edge  [fontname="DejaVu Sans", fontsize=9];
+
+  s   [label="Такт керування (0,1 с)", shape=oval, fillcolor="#ffffff"];
+  ok  [shape=diamond, label="Є позиція і LiDAR,\nтайм-аути не вичерпано?", fillcolor="#fff8e1"];
+  ab  [label="abort(причина):\nнульова швидкість → LANDING", fillcolor="#f8d7d7"];
+  hold[shape=diamond, label="Утримання\nна точці?", fillcolor="#fff8e1"];
+  fix [label="Фіксація похибки,\nнаступна точка"];
+  blk [shape=diamond, label="Блокування вже триває\nабо перешкода виявлена?\n(LiDAR < 0,40 м у секторі ±30°\nабо точки < 0,30 м від шляху)", fillcolor="#fff8e1"];
+  stop[label="1–2. Зупинка (v = 0),\nстарий шлях скасовано"];
+  wait[shape=diamond, label="Минуло ≥ 1 с\nочікування?", fillcolor="#fff8e1"];
+  rp  [label="3. Новий шлях A* від поточної позиції\nза /map + поточним сканом"];
+  chk [shape=diamond, label="4. Шлях знайдено і\nвін не біля перешкод?", fillcolor="#fff8e1"];
+  to  [shape=diamond, label="6. Блокування\n> 15 с?", fillcolor="#fff8e1"];
+  cont[label="5. Рух продовжується\n(Route rebuilt after blockage)", fillcolor="#d7ecd9"];
+  fol [label="Рух за шляхом:\nперепланування кожні 2 с,\nv ≤ 0,7 м/с, 0,3 м/с на поворотах"];
+  pub [label="Команда /ap/v1/cmd_vel", shape=oval, fillcolor="#ffffff"];
+
+  s -> ok; ok -> ab [label="ні"]; ok -> hold [label="так"];
+  hold -> fix [label="так"]; hold -> blk [label="ні"];
+  blk -> fol [label="ні"]; blk -> stop [label="виявлена"]; stop -> wait;
+  blk -> wait [label="триває"];
+  wait -> pub [label="ні (v = 0)"]; wait -> rp [label="так"];
+  rp -> chk; chk -> cont [label="так"]; chk -> to [label="ні"];
+  to -> ab [label="так"]; to -> pub [label="ні, повтор через 2 с"];
+  cont -> pub; fol -> pub; fix -> pub;
+}
