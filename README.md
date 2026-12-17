@@ -17,21 +17,25 @@
 
 ```
 scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_tests.sh,
-                         check_system.sh (+ check_sensors.py), spawn/remove_obstacle.sh;
-                         експерименти: run_experiment.sh, collect_results.py, analyze_experiments.py,
-                         check_route_world.py, world_model.py (карта стін зі світу Gazebo)
+                         check_system.sh (+ check_sensors.py, тест Т1), spawn/remove_obstacle.sh,
+                         check_route.py (маршрут і перешкода на карті стін зі світу Gazebo),
+                         run_experiment.sh (один експериментальний політ)
 src/fpv_coursework/      пакет ROS 2 (ament_python)
   config/                YAML-параметри місії, планувальника і SLAM, маршрут R03, конфіг RViz
   launch/                launch-файли
   test/                  flake8 / pep257
   fpv_coursework/
-    flight_test_node.py  вузол місії: ROS-інтерфейси, параметри, виклики сервісів
-    handlers/            обробники станів: preflight (до зльоту), hovering, flying, landing
-    mapping/             grid.py (метри <-> клітинки), planning_grid.py (відступ, вартості)
-    planning/            astar.py (A*/Dijkstra), smoothing.py, planner.py (перевірки, метрики)
-    mission/             route.py, mission_manager.py (точки, похибка), recorder.py (JSON)
-    follower/            path_follower.py (команда швидкості)
-    obstacles/           blockage.py (перешкода на шляху, критична відстань)
+    flight_test_node.py  вузол місії: ROS-інтерфейси, параметри з YAML, виклик сервісів, main
+    flight_state.py      стани польоту
+    handlers.py          обробники станів до зльоту, набору висоти і посадки
+    flying.py            стан FLYING: маршрут, реакція на перешкоди, тайм-аути
+    grid.py              карта: метри <-> клітинки, відступ, вартості
+    astar.py             A* / Weighted A* / Dijkstra (вага евристики)
+    smoothing.py         скорочення і згладжування шляху
+    planner.py           перевірки старту й цілі, пошук, метрики таблиці 7
+    mission.py           маршрут з YAML, точки і похибка, метрики польоту (JSON)
+    follower.py          команда швидкості за шляхом
+    obstacles.py         перешкода на шляху, критична відстань
 tests/                   модульні тести без симулятора
 docs/                    обґрунтування рішень, стан роботи, (далі) записка і схеми
 experiments/             сценарії T1–T5 і результати
@@ -84,7 +88,7 @@ colcon build --symlink-install
 
 `iris_maze`, старт (2,0; 4,5) (типово в `start_sim.sh`): з нього всі точки R03
 щонайменше 0,70 м від стін, і шлях P1-P5 є на повній карті стін зі світу
-(`python3 scripts/check_route_world.py 2.0 4.5`); зі старту (0; 0) точка P2 у стіні.
+(`python3 scripts/check_route.py 2.0 4.5`); зі старту (0; 0) точка P2 у стіні.
 Обґрунтування: [docs/world_and_start.md](docs/world_and_start.md).
 Стан роботи: [docs/progress.md](docs/progress.md).
 
@@ -95,7 +99,7 @@ colcon build --symlink-install
   карта `nav_msgs/OccupancyGrid` на `/map`, 0,05 м/клітинка.
 - Дерево TF: `map -> odom` (slam_toolbox) `-> base_link` (Gazebo OdometryPublisher,
   точна поза симулятора) `-> base_scan` (robot_state_publisher).
-- `fpv_coursework/mapping/`: перетворення метри <-> клітинки (формули 5-6 методички)
+- `fpv_coursework/grid.py`: перетворення метри <-> клітинки (формули 5-6 методички)
   і сітка планування (роздування перешкод на безпечний відступ, вартості клітинок).
 
 Параметри місії: `src/fpv_coursework/config/mission_params.yaml`
@@ -105,21 +109,22 @@ colcon build --symlink-install
 
 - Маршрут: `config/route_r03.yaml`, зміщення (dx; dy) від фактичного старту,
   абсолютна точка (x0 - dx; y0 - dy).
-- Алгоритм задається в `mission_params.yaml` (`planner.*`, NFR-8):
-  варіант 31 - A* (4 сусіди, манхеттенська евристика, вага 1.0). Інші алгоритми
-  додатка В - тими самими параметрами: `heuristic_weight` > 1 - Weighted A*,
-  `algorithm: dijkstra`, `neighbors: 8` з `heuristic: diagonal` (без зрізання кута
-  перешкоди). Вибір - `create_planner` у `planning/astar.py`; код 8 сусідів позначено
-  коментарями `8 сусідів` і видаляється окремо.
+- Алгоритм задається в `mission_params.yaml` (`planner.*`, NFR-2, NFR-8):
+  варіант 31 - A* (`neighbors: 4`, `heuristic: manhattan`, `heuristic_weight: 1.0`).
+  Заміна алгоритму вагою евристики: > 1 - Weighted A*, 0 - Dijkstra. Інші значення
+  `neighbors` / `heuristic` - зрозуміла помилка при старті (`check_planner`).
 - Карта: перешкоди роздуваються на `safety_margin` (0,5 м), невідомі клітинки
   прохідні з вартістю `unknown_cost`; карта розширюється до старту й усіх точок.
+  Старт у зоні відступу (зупинка біля перешкоди): клітинки зони поруч прохідні з
+  вартістю 100, тож A* спершу виходить із неї найкоротшим шляхом.
 - Згладжування (`smoothing`): `none` | `one_pass` | `until_stable` -
   ітеративне видалення вершин з перевіркою, що відрізок не зачіпає заблокованих
-  клітинок (суперпокриття, включно з кутами).
+  клітинок (суперпокриття, включно з кутами) і не довший у невідомих клітинках,
+  ніж ділянка, яку він замінює. За одну ітерацію дві сусідні вершини не видаляються.
 - Метрики (таблиця 7): довжина, повороти, переходи по горизонталі/вертикалі і
-  діагоналі, розгорнуті клітинки, час планування, мс (журнал і JSON результатів).
+  діагоналі (з 4 сусідами - 0), розгорнуті клітинки, час планування, мс (журнал і JSON).
 - Перевірка маршруту без симуляції за картою стін зі світу:
-  `python3 scripts/check_route_world.py 2.0 4.5`.
+  `python3 scripts/check_route.py 2.0 4.5`.
 
 Теми для RViz: `/planned_path` (nav_msgs/Path), `/route_markers` (S і P1-P5).
 
@@ -127,21 +132,24 @@ colcon build --symlink-install
 
 `./scripts/run_mission.sh`: зліт -> P1 ... P5 -> посадка.
 
-- `mission/mission_manager.py`: поточна точка, фіксація похибки (формула 8), перемикання.
-- `follower/path_follower.py`: швидкість v = `speed_gain` x відстань до точки вздовж
+- `mission.py`: поточна точка, фіксація похибки (формула 8), перемикання, метрики.
+- `follower.py`: швидкість v = `speed_gain` x відстань до точки вздовж
   шляху, не більше `max_speed` (0,7 м/с); сповільнення перед поворотами;
   допуск `waypoint_tolerance` (0,20 м).
-- `handlers/flying.py`: план (A* за `/map`) -> рух -> нульова команда й утримання
-  `waypoint_hold_time` -> фіксація -> наступна точка; перепланування кожні `replan_period`;
-  посадка, якщо немає позиції (`position_timeout`) або шляху (`no_path_timeout`).
-- Запис польоту для експериментів: `results_file:=шлях.json` (`mission/recorder.py`).
+- `flying.py`: план (A* за `/map`) -> рух -> нульова команда й утримання
+  `waypoint_hold_time` -> фіксація -> наступна точка; перепланування кожні `replan_period`.
+- Безпечна посадка з `Mission aborted: <причина>` (FR-12, п. 8.5): немає позиції
+  (`position_timeout`), LiDAR (`scan_timeout`), шляху (`no_path_timeout`), точку не
+  досягнуто за `segment_timeout`, маршрут довший за `mission_timeout`, тайм-аут зльоту.
+  Відмова сервісу або неочікуване роззброєння - стан ERROR.
+- Запис польоту для експериментів: `results_file:=шлях.json` (`mission.py`).
 
 ## Нова перешкода (етап 9)
 
 ```bash
 ./scripts/spawn_obstacle.sh X Y [R=0.3] [назва=obstacle]   # циліндр у Gazebo
 ./scripts/remove_obstacle.sh [назва=obstacle]
-python3 scripts/check_route_world.py 2.0 4.5 --obstacle X Y [R]  # чи лишається прохід
+python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишається прохід
 ```
 
 Реакція (п. 8.4 методички) на кожному такті керування (10 Гц):
@@ -160,15 +168,18 @@ python3 scripts/check_route_world.py 2.0 4.5 --obstacle X Y [R]  # чи лиша
    `Mission aborted: no valid path ... after blockage`.
 
 У журналі: `Blocked: ...`, `Route rebuilt after blockage, stopped X s`, а після
-маршруту - `Obstacles: N plans, N blockages, ..., min LiDAR distance X m`.
+маршруту - `Route completed in X s: 5/5 waypoints, max error ..., N plans, N blockages,
+..., min LiDAR distance X m`.
 
 ## Експерименти (Т2, Т5)
 
 ```bash
 ./scripts/run_experiment.sh until_stable T5_until_stable_4   # один політ, свіжа симуляція
-python3 scripts/collect_results.py                           # runs/*.json -> results.csv
-python3 scripts/analyze_experiments.py                       # таблиця і графіки в docs/
 ```
+
+Метрики польоту - `experiments/runs/НАЗВА.json`. Зведення 9 польотів Т2/Т5
+(`experiments/results.csv`, `docs/t5_table.md`, графіки в `docs/`) зроблено скриптами
+аналізу, які прибрано при спрощенні коду 2026-12-17 (є в історії git, коміт `fd866eb`).
 
 Результати і аналіз: [docs/experiments.md](docs/experiments.md).
 
@@ -178,15 +189,18 @@ python3 scripts/analyze_experiments.py                       # таблиця і
 ./scripts/run_tests.sh
 ```
 
-Модульні тести `tests/` з покриттям коду + flake8/pep257 пакета. Тести обробників
-станів потребують оточення ROS (`run_tests.sh` його підключає), решта - лише numpy.
+Модульні тести `tests/` з покриттям коду + flake8/pep257 пакета. На кожен модуль -
+коректний, граничний і помилковий сценарій. `test_node.py` запускає справжній вузол
+rclpy без симулятора (фіктивні час, поза, сервіси ArduPilot і LiDAR) і потребує
+оточення ROS та зібраного пакета (`run_tests.sh` підключає), решта - лише numpy.
 Залежності: `python3-pytest`, `python3-pytest-cov`, `numpy`.
 
 ## Запозичений код
 
-Базові обробники станів польоту (`flight_state.py`, `flight_test_node.py`, `main.py`,
-`handlers/`: очікування системи, pre-arm, GUIDED, arm, зліт, зависання, посадка)
+Базові обробники станів польоту (`flight_state.py`, `flight_test_node.py` з `main`,
+`handlers.py`: очікування системи, pre-arm, GUIDED, arm, зліт, зависання, посадка)
 взято з прикладу методичних вказівок до лабораторної роботи №2 (FlightState + handlers).
+Змінено: обробники без власного стану - функції, виклик сервісів - спільний `request`.
 Скрипти `scripts/` адаптовано з лабораторних робіт №2 і №7.
 
 ## Ліцензія

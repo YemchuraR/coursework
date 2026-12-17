@@ -6,7 +6,7 @@
 # X, Y - координати світу Gazebo (м). Кілька перешкод - різні назви.
 # Прибрати: ./scripts/remove_obstacle.sh [назва]
 # Перевірити заздалегідь, чи маршрут лишається прохідним:
-#   python3 scripts/check_route_world.py 2.0 4.5 --obstacle X Y [радіус]
+#   python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [радіус]
 set -e
 
 if [ $# -lt 2 ]; then

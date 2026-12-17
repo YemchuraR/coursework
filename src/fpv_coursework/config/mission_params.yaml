@@ -2,13 +2,13 @@
 /**:
   ros__parameters:
     use_sim_time: true
-    # route_file: типово config/route_r03.yaml з пакета
+    route_file: ''               # '' - config/route_r03.yaml з пакета
+    results_file: ''             # JSON з метриками польоту ('' - не зберігати)
 
-    # Алгоритм (додаток В): варіант 31 - A: A*, 4 сусіди, манхеттенська, вага 1.0
-    # Інші: algorithm: dijkstra (без евристики); heuristic_weight > 1 - Weighted A*;
-    #       neighbors: 8 + heuristic: diagonal (діагональ не зрізає кут перешкоди)
+    # Алгоритм (додаток В): варіант 31 - A: A*, 4 сусіди, манхеттенська, вага 1.0.
+    # Заміна алгоритму вагою (NFR-8): 1.0 - A*, > 1 - Weighted A*, 0.0 - Dijkstra.
+    # Підтримуються лише neighbors: 4 і heuristic: manhattan, інше - помилка при старті.
     planner:
-      algorithm: astar
       neighbors: 4
       heuristic: manhattan
       heuristic_weight: 1.0
@@ -46,9 +46,10 @@ flight_test:
     waypoint_hold_time: 1.0      # с, нульова команда на точці перед фіксацією
     no_path_timeout: 10.0        # с без шляху -> посадка (FR-12)
     position_timeout: 2.0        # с без позиції (TF) -> посадка (FR-12)
+    segment_timeout: 90.0        # с від першого шляху до точки, не досягнуто -> посадка (п. 8.5)
+    mission_timeout: 300.0       # с на весь маршрут P1-Pn -> посадка (п. 8.5)
 
     # Реакція на нову перешкоду (етап 9: п. 8.4, FR-9, FR-10)
-    scan_topic: /scan
     scan_timeout: 2.0            # с без скану LiDAR -> посадка (FR-12)
     blocking_distance: 0.30      # м, точка перешкоди ближче до шляху = блокування
                                  # (менше відступу 0,5 м: стіни біля шляху не блокують)
@@ -58,4 +59,3 @@ flight_test:
     critical_half_angle_deg: 30.0  # град, сектор навколо напрямку руху
     blocked_wait_time: 1.0       # с очікування після зупинки перед переплануванням
     blocked_timeout: 15.0        # с без коректного шляху після блокування -> посадка
-    use_lidar_in_planning: true  # поточний скан як перешкоди в сітці планування

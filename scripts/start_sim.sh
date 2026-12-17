@@ -9,7 +9,7 @@
 #   ./start_sim.sh iris_maze x:=1.0 y:=0  # інша точка старту / аргументи ros2 launch
 #
 # Типовий старт у iris_maze: (2.0; 4.5) - з нього всі точки R03 щонайменше
-# 0.70 м від стін (перевірка: scripts/check_route_world.py, docs/world_and_start.md)
+# 0.70 м від стін (перевірка: scripts/check_route.py, docs/world_and_start.md)
 #
 # OpenGL (1 - програмний Mesa llvmpipe, 0 - апаратний):
 #   SIM_SOFTWARE_GL        сервер Gazebo (рендер LiDAR)

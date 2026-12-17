@@ -8,11 +8,10 @@
 ## Старт (2,0; 4,5)
 
 Маршрут R03 задано зміщеннями від старту: P = (x0 - dx; y0 - dy).
-Перевірка - `scripts/check_route_world.py` (і тест
-`tests/test_world_model.py::test_route_r03_from_default_start_is_feasible`):
+Перевірка - `scripts/check_route.py`:
 
 1. Стіни читаються прямо з `ardupilot_gz_gazebo/worlds/maze.sdf`
-   (`scripts/world_model.py`: бокси колізій, поза моделі -> ланки -> колізії;
+   (бокси колізій, поза моделі -> ланки -> колізії;
    кути в `<pose degrees="true">` - у градусах).
 2. Відстань від кожної точки до найближчої стіни (точно, до прямокутника).
 3. Повністю відома карта стін 0,05 м/клітинка -> той самий планувальник і
@@ -70,4 +69,4 @@
 `scripts/start_sim.sh` для `iris_maze` додає `x:=2.0 y:=4.5`, якщо точку
 старту не задано явно (`./scripts/start_sim.sh iris_maze x:=0 y:=0`).
 Маршрут рахується від фактичної позиції дрона, тому код від вибору старту
-не залежить. Перевірка іншого старту: `python3 scripts/check_route_world.py X Y`.
+не залежить. Перевірка іншого старту: `python3 scripts/check_route.py X Y`.

@@ -8,9 +8,8 @@
 # РЕЖИМ - згладжування: none | one_pass | until_stable.
 # Результати: experiments/runs/НАЗВА.json (метрики) і НАЗВА.log (журнал).
 # Симуляція без вікон (SIM_GUI=0 SIM_RVIZ=0), щоб умови (RTF) були однакові.
-# Зведення: python3 scripts/collect_results.py
 set -e
-if [ $# -lt 2 ]; then sed -n '2,11p' "$0"; exit 1; fi
+if [ $# -lt 2 ]; then sed -n '2,10p' "$0"; exit 1; fi
 MODE=$1; NAME=$2; shift 2
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RUNS="${RUNS_DIR:-$(dirname "$SCRIPTS")/experiments/runs}"  # RUNS_DIR - інша папка
