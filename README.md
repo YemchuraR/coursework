@@ -37,8 +37,8 @@ src/fpv_coursework/      пакет ROS 2 (ament_python)
     follower.py          команда швидкості за шляхом
     obstacles.py         перешкода на шляху, критична відстань
 tests/                   модульні тести без симулятора
-docs/                    обґрунтування рішень, стан роботи, (далі) записка і схеми
-experiments/             сценарії T1–T5 і результати
+docs/                    світ і старт, експерименти Т2/Т5 (аналіз, таблиця, графіки)
+experiments/             results.csv, польоти Т2/Т5 (runs/), журнали Т3 і Т4
 ```
 
 ## Вимоги
@@ -90,7 +90,6 @@ colcon build --symlink-install
 щонайменше 0,70 м від стін, і шлях P1-P5 є на повній карті стін зі світу
 (`python3 scripts/check_route.py 2.0 4.5`); зі старту (0; 0) точка P2 у стіні.
 Обґрунтування: [docs/world_and_start.md](docs/world_and_start.md).
-Стан роботи: [docs/progress.md](docs/progress.md).
 
 ## Картографування
 
@@ -178,7 +177,7 @@ python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишаєть
 ```
 
 Метрики польоту - `experiments/runs/НАЗВА.json`. Зведення 9 польотів Т2/Т5
-(`experiments/results.csv`, `docs/t5_table.md`, графіки в `docs/`) зроблено скриптами
+(`experiments/results.csv`, таблиця в `docs/experiments.md`, графіки в `docs/`) зроблено скриптами
 аналізу, які прибрано при спрощенні коду 2026-12-17 (є в історії git, коміт `fd866eb`).
 
 Результати і аналіз: [docs/experiments.md](docs/experiments.md).
