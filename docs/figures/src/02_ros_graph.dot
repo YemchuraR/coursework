@@ -1,50 +1,56 @@
-// Обмін даними між вузлами ROS 2 (за ros2 node info під час польоту)
+// Обмін даними між вузлами ROS 2, компактна версія для A4 (повна - 02_ros_graph_full.dot)
 // еліпс - вузол, прямокутник - тема, шестикутник - сервіс
 digraph ros {
-  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.22, ranksep=0.9];
-  node  [fontname="DejaVu Sans", fontsize=10];
-  edge  [color="#555555", arrowsize=0.7, fontname="DejaVu Sans"];
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.25, ranksep=0.5, newrank=true];
+  node  [fontname="DejaVu Sans", fontsize=22];
+  edge  [color="#555555", arrowsize=1.0, fontname="DejaVu Sans", fontsize=18, penwidth=1.4];
 
   node [shape=ellipse, style=filled, fillcolor="#d7ecd9", penwidth=1.2];
-  ft   [label="/flight_test\n(вузол місії)", fillcolor="#a5d6a7", penwidth=2];
-  ap   [label="/ap_v1\n(ArduPilot SITL\nчерез Micro XRCE-DDS)", fillcolor="#ffe0b2"];
+  gz   [label="Gazebo Sim", shape=box3d, fillcolor="#e3f2fd"];
   br   [label="/ros_gz_bridge"];
-  rel  [label="/relay"];
-  rsp  [label="/robot_state_publisher"];
   slam [label="/slam_toolbox"];
+  ft   [label="/flight_test\n(вузол місії)", fillcolor="#a5d6a7", penwidth=2.5];
+  ap   [label="/ap_v1\n(ArduPilot SITL)", fillcolor="#ffe0b2"];
   rviz [label="/rviz"];
-  gz   [label="Gazebo Sim\n(теми gz)", shape=box3d, fillcolor="#e3f2fd"];
 
-  node [shape=box, style="rounded,filled", fillcolor="#f5f5f5", penwidth=1, fontsize=9];
-  status [label="/ap/v1/status\nardupilot_msgs/Status"];
-  cmd    [label="/ap/v1/cmd_vel\ngeometry_msgs/TwistStamped"];
-  odom   [label="/odometry\nnav_msgs/Odometry"];
-  scan   [label="/scan\nsensor_msgs/LaserScan"];
-  clock  [label="/clock"];
-  gztf   [label="/gz/tf"];
-  js     [label="/joint_states"];
+  node [shape=box, style="rounded,filled", fillcolor="#f5f5f5", penwidth=1, fontsize=20];
+  scan   [label="/scan"];
+  odom   [label="/odometry"];
   tf     [label="/tf"];
-  tfs    [label="/tf_static"];
-  map    [label="/map\nnav_msgs/OccupancyGrid"];
-  path   [label="/planned_path\nnav_msgs/Path"];
-  mark   [label="/route_markers\nvisualization_msgs/MarkerArray"];
+  map    [label="/map"];
+  status [label="/ap/v1/status"];
+  cmd    [label="/ap/v1/cmd_vel"];
+  path   [label="/planned_path"];
+  mark   [label="/route_markers"];
 
-  node [shape=hexagon, style=filled, fillcolor="#fff3e0", fontsize=9];
-  s1 [label="/ap/v1/prearm_check\nstd_srvs/Trigger"];
-  s2 [label="/ap/v1/mode_switch\nModeSwitch"];
-  s3 [label="/ap/v1/arm_motors\nArmMotors"];
-  s4 [label="/ap/v1/experimental/takeoff\nTakeoff"];
+  node [shape=hexagon, style=filled, fillcolor="#fff3e0", fontsize=18];
+  s1 [label="/ap/v1/\nprearm_check"];
+  s2 [label="/ap/v1/\nmode_switch"];
+  s3 [label="/ap/v1/\narm_motors"];
+  s4 [label="/ap/v1/experimental/\ntakeoff"];
 
-  gz -> br [label=" /lidar, /model/iris/odometry,\n pose, /clock ", fontsize=8];
-  br -> {odom scan clock gztf js};
-  gztf -> rel -> tf;
-  js -> rsp -> {tf tfs};
-  {scan tf tfs clock} -> slam -> {map tf};
-  ap -> status;
-  {status odom scan map tf tfs clock} -> ft;
-  ft -> {cmd path mark};
+  {rank=same; scan; odom}
+  {rank=same; tf; map}
+  {rank=same; ap; rviz}
+  {rank=same; path; mark; s1; s2}
+  {rank=same; s3; s4; cmd; status}
+
+  gz -> br;
+  br -> {scan odom};
+  br -> tf [label=" odom→base_link"];
+  scan -> slam;
+  slam -> map;
+  slam -> tf [label=" map→odom"];
+  {scan odom tf map} -> ft;
+  status -> ft [constraint=false];
+  ft -> {path mark};
+  ft -> cmd;
+  ft -> {s1 s2} [style=dashed, color="#e65100"];
+  ft -> {s3 s4} [style=dashed, color="#e65100"];
+  s1 -> s3 [style=invis]; s2 -> s4 [style=invis];
+  {s3 s4} -> ap [style=dashed, color="#e65100", dir=none];
+  {s1 s2} -> ap [style=dashed, color="#e65100", dir=none, constraint=false];
   cmd -> ap;
-  ft -> {s1 s2 s3 s4} [style=dashed, color="#e65100", label=""];
-  {s1 s2 s3 s4} -> ap [style=dashed, color="#e65100", dir=none];
-  {map scan path mark tf tfs odom} -> rviz [color="#9e9e9e"];
+  ap -> status [constraint=false];
+  {path mark} -> rviz [color="#9e9e9e"];
 }
