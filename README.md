@@ -17,7 +17,7 @@
 
 ```
 scripts/                 setup.sh, start_sim.sh, stop_sim.sh, run_mission.sh, run_tests.sh,
-                         check_system.sh (+ check_sensors.py, тест Т1), spawn/remove_obstacle.sh,
+                         check_system.sh (+ check_sensors.py, тест Т1), obstacle.sh (add/remove),
                          check_route.py (маршрут і перешкода на карті стін зі світу Gazebo),
                          run_experiment.sh (один експериментальний політ)
 src/fpv_coursework/      пакет ROS 2 (ament_python)
@@ -26,8 +26,7 @@ src/fpv_coursework/      пакет ROS 2 (ament_python)
   test/                  flake8 / pep257
   fpv_coursework/
     flight_test_node.py  вузол місії: ROS-інтерфейси, параметри з YAML, виклик сервісів, main
-    flight_state.py      стани польоту
-    handlers.py          обробники станів до зльоту, набору висоти і посадки
+    handlers.py          стани польоту і обробники до зльоту, набору висоти, посадки
     flying.py            стан FLYING: маршрут, реакція на перешкоди, тайм-аути
     grid.py              карта: метри <-> клітинки, відступ, вартості
     astar.py             A* / Weighted A* / Dijkstra (вага евристики)
@@ -146,8 +145,8 @@ colcon build --symlink-install
 ## Нова перешкода (етап 9)
 
 ```bash
-./scripts/spawn_obstacle.sh X Y [R=0.3] [назва=obstacle]   # циліндр у Gazebo
-./scripts/remove_obstacle.sh [назва=obstacle]
+./scripts/obstacle.sh add X Y [R=0.3] [назва=obstacle]   # циліндр у Gazebo
+./scripts/obstacle.sh remove [назва=obstacle]
 python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишається прохід
 ```
 
@@ -196,10 +195,11 @@ rclpy без симулятора (фіктивні час, поза, серві
 
 ## Запозичений код
 
-Базові обробники станів польоту (`flight_state.py`, `flight_test_node.py` з `main`,
-`handlers.py`: очікування системи, pre-arm, GUIDED, arm, зліт, зависання, посадка)
+Базові обробники станів польоту (`flight_test_node.py` з `main`, `handlers.py` зі
+станами `FlightState`: очікування системи, pre-arm, GUIDED, arm, зліт, зависання, посадка)
 взято з прикладу методичних вказівок до лабораторної роботи №2 (FlightState + handlers).
-Змінено: обробники без власного стану - функції, виклик сервісів - спільний `request`.
+Змінено: обробники без власного стану - функції, виклик сервісів - спільний `request`,
+стани з `flight_state.py` перенесено в `handlers.py`.
 Скрипти `scripts/` адаптовано з лабораторних робіт №2 і №7.
 
 ## Ліцензія

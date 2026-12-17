@@ -1,11 +1,26 @@
 """Обробники станів (база - лабораторна №2); сервіси ArduPilot - через node.request."""
+from enum import Enum, auto
+
 from ardupilot_msgs.srv import ArmMotors, ModeSwitch, Takeoff
 from std_srvs.srv import Trigger
 
-from .flight_state import FlightState
 from .flying import FlyingHandler
 
 GUIDED, LAND = 4, 9   # номери режимів ArduCopter
+
+
+class FlightState(Enum):
+    WAITING_FOR_SYSTEM = auto()
+    PREARM_CHECK = auto()
+    SETTING_GUIDED = auto()
+    ARMING = auto()
+    TAKING_OFF = auto()
+    HOVERING = auto()
+    FLYING = auto()
+    LANDING = auto()
+    WAITING_FOR_LANDING = auto()
+    FINISHED = auto()
+    ERROR = auto()
 
 
 def waiting_for_system(node):
@@ -95,6 +110,12 @@ def waiting_for_landing(node):
 
 
 def make_handlers():
+    route = FlyingHandler()
+
+    def flying(node):
+        if route.handle(node):     # після останньої точки - посадка (FR-11)
+            node.state = FlightState.LANDING
+
     return {
         FlightState.WAITING_FOR_SYSTEM: waiting_for_system,
         FlightState.PREARM_CHECK: prearm_check,
@@ -102,7 +123,7 @@ def make_handlers():
         FlightState.ARMING: arming,
         FlightState.TAKING_OFF: taking_off,
         FlightState.HOVERING: hovering,
-        FlightState.FLYING: FlyingHandler().handle,
+        FlightState.FLYING: flying,
         FlightState.LANDING: landing,
         FlightState.WAITING_FOR_LANDING: waiting_for_landing,
     }

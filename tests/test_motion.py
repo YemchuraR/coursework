@@ -1,13 +1,44 @@
-"""Перешкода на шляху (п. 8.4, FR-9) і критична відстань за LiDAR (FR-10)."""
+"""Рух за шляхом (FR-7, FR-8) і перешкоди: блокування шляху (п. 8.4, FR-9), FR-10."""
 import math
 from types import SimpleNamespace as NS
 
 import pytest
 
 from conftest import params
+from fpv_coursework.follower import PathFollower
 from fpv_coursework.obstacles import check_path, nearest, scan_to_points
 
 LONG = [(0.0, 0.0), (10.0, 0.0)]
+
+
+def follower(path):
+    f = PathFollower(params())
+    f.set_path(path)
+    return f
+
+
+def test_speed_limit_and_slowdown_near_goal():
+    vx, vy, speed, to_goal = follower([(0.0, 0.0), (10.0, 0.0)]).update((0.0, 0.0))
+    assert (vx, vy, speed, to_goal) == pytest.approx((0.7, 0.0, 0.7, 10.0))
+    assert follower([(0.0, 0.0), (10.0, 0.0)]).update((9.5, 0.0))[2] == pytest.approx(0.4)
+
+
+def test_goal_tolerance_boundary():
+    f = follower([(0.0, 0.0), (1.0, 0.0)])
+    assert f.update((0.79, 0.0)) is not None
+    assert f.update((0.8, 0.0)) is None             # рівно 0,20 м - досягнуто
+
+
+def test_corner_slowdown_and_next_vertex():
+    f = follower([(0.0, 0.0), (2.0, 0.0), (2.0, 5.0)])
+    assert f.update((1.6, 0.0))[2] == pytest.approx(0.3)    # 0,4 м до повороту
+    vx, vy, _, _ = f.update((1.8, 0.0))                     # вершину пройдено
+    assert f.target == 2 and vy > 0 and abs(vx) < vy
+
+
+def test_single_point_path():
+    f = follower([(1.0, 1.0)])
+    assert f.target == 0 and f.update((1.0, 1.0)) is None
 
 
 def cluster(x, y):

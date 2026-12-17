@@ -19,9 +19,8 @@ from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
 
-from .flight_state import FlightState
 from .grid import occupied_points
-from .handlers import make_handlers
+from .handlers import FlightState, make_handlers
 from .mission import load_route, Mission
 from .obstacles import scan_to_points
 from .planner import check_planner

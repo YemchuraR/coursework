@@ -3,7 +3,6 @@ import math
 
 import numpy as np
 
-from .flight_state import FlightState
 from .follower import PathFollower
 from .obstacles import check_path, nearest
 from .planner import fmt, plan
@@ -19,24 +18,26 @@ class FlyingHandler:
         self.blocked_since = None     # зупинка перед перешкодою
 
     def handle(self, node):
+        """Один такт; True - маршрут пройдено, далі посадка (FR-11)."""
         now = node.now()
         position = node.position()
         if not self.data_and_time_ok(node, position, now):
-            return
+            return False
         if self.follower is None:
             self.start(node, position, now)
         node.mission.on_position(position)
         node.mission.on_lidar(nearest(node.scan))
-        velocity = (0.0, 0.0)      # нульова команда, якщо дрон не рухається за шляхом
+        velocity, done = (0.0, 0.0), False   # нульова команда, якщо дрон не рухається за шляхом
         if self.hold_until is not None:
             self.hold(node, position, now)
         elif node.mission.finished:
-            self.finish(node, now)
+            done = self.finish(node, now)
         elif self.blocked_since is not None or self.obstacle_detected(node, position, now):
             self.wait_and_replan(node, position, now)
         else:
             velocity = self.follow(node, position, now)
         node.send_velocity(*velocity)
+        return done
 
     def data_and_time_ok(self, node, position, now):
         """FR-12, п. 8.5: немає позиції чи LiDAR, тайм-аут ділянки чи місії -> посадка."""
@@ -125,11 +126,10 @@ class FlyingHandler:
         self.last_plan_at = None
 
     def finish(self, node, now):
-        """FR-11: після останньої точки - посадка."""
         node.mission.mark('route_end', now)
         seconds = now - node.mission.data['times']['route_start']
         node.get_logger().info(f'Route completed in {seconds:.1f} s: {node.mission.summary()}')
-        node.state = FlightState.LANDING
+        return True
 
     def obstacles(self, node):
         """Перешкоди: зайняті клітинки карти і точки поточного скану."""

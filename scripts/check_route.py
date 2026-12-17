@@ -3,7 +3,7 @@
 Перевірка маршруту R03 на еталонній карті стін зі світу Gazebo (без SLAM і симуляції).
 
 Відстань кожної точки до стін і шлях S -> P1 -> ... -> P5 планувальником вузла
-з параметрами mission_params.yaml; --obstacle - циліндр spawn_obstacle.sh.
+з параметрами mission_params.yaml; --obstacle - циліндр obstacle.sh add.
     python3 scripts/check_route.py [x0 y0] [--obstacle X Y [R=0.3]] ...
 """
 import argparse

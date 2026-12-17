@@ -8,7 +8,7 @@ import pytest
 from conftest import CONFIG, map_msg, scan
 
 rclpy = pytest.importorskip('rclpy')
-from fpv_coursework.flight_state import FlightState as S  # noqa: E402
+from fpv_coursework.handlers import FlightState as S  # noqa: E402
 from fpv_coursework.flight_test_node import FlightTestNode  # noqa: E402
 
 FREE = map_msg(['.' * 120] * 60, 0.1, (-10.0, -3.0))      # x -10..2, y -3..3
