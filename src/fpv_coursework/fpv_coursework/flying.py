@@ -1,8 +1,6 @@
 """Стан FLYING: P1..Pn, утримання на точках, реакція на перешкоди (п. 8.4), п. 8.5."""
 import math
 
-import numpy as np
-
 from .follower import PathFollower
 from .obstacles import check_path, nearest
 from .planner import fmt, plan
@@ -10,12 +8,9 @@ from .planner import fmt, plan
 
 class FlyingHandler:
     def __init__(self):
-        self.follower = None          # None - маршрут ще не почато
-        self.last_plan_at = None
-        self.no_path_since = None
-        self.position_at = None       # остання відома позиція
-        self.hold_until = None        # утримання на досягнутій точці
-        self.blocked_since = None     # зупинка перед перешкодою
+        self.follower = None   # None - маршрут ще не почато; position_at - час останньої позиції
+        self.last_plan_at = self.no_path_since = self.position_at = None
+        self.hold_until = self.blocked_since = None   # утримання на точці / перед перешкодою
 
     def handle(self, node):
         """Один такт; True - маршрут пройдено, далі посадка (FR-11)."""
@@ -25,13 +20,16 @@ class FlyingHandler:
             return False
         if self.follower is None:
             self.start(node, position, now)
-        node.mission.on_position(position)
-        node.mission.on_lidar(nearest(node.scan))
-        velocity, done = (0.0, 0.0), False   # нульова команда, якщо дрон не рухається за шляхом
+        m = node.mission
+        m.on_position(position)
+        m.data['lidar_min_m'] = min(m.data['lidar_min_m'], nearest(node.scan))
+        velocity, done = (0.0, 0.0), m.finished   # нульова команда, якщо дрон не рухається
         if self.hold_until is not None:
             self.hold(node, position, now)
-        elif node.mission.finished:
-            done = self.finish(node, now)
+        elif done:
+            m.mark('route_end', now)
+            node.get_logger().info(f"Route completed in {now - m.data['times']['route_start']:.1f}"
+                                   f' s: {m.summary()}')
         elif self.blocked_since is not None or self.obstacle_detected(node, position, now):
             self.wait_and_replan(node, position, now)
         else:
@@ -96,7 +94,7 @@ class FlyingHandler:
                                           () if node.lidar is None else node.lidar[0])
             node.mission.on_plan(metrics, points is not None)
             # П. 8.4, крок 4: новий шлях не повинен проходити біля перешкод
-            if points and check_path(node, points, position, 1, self.obstacles(node))[0]:
+            if points and check_path(node, points, position, 1, node.obstacle_points)[0]:
                 points, error = None, 'new path passes too close to an obstacle'
         if points is None:
             self.follower.path = []
@@ -125,17 +123,6 @@ class FlyingHandler:
         self.follower.path = []
         self.last_plan_at = None
 
-    def finish(self, node, now):
-        node.mission.mark('route_end', now)
-        seconds = now - node.mission.data['times']['route_start']
-        node.get_logger().info(f'Route completed in {seconds:.1f} s: {node.mission.summary()}')
-        return True
-
-    def obstacles(self, node):
-        """Перешкоди: зайняті клітинки карти і точки поточного скану."""
-        lidar = node.lidar
-        return node.map_points if lidar is None else np.vstack((node.map_points, lidar[0]))
-
     def obstacle_detected(self, node, position, now):
         """Крок 1: перешкода ближче критичної відстані за курсом (FR-10) або на шляху."""
         if not self.follower.path:
@@ -149,7 +136,7 @@ class FlyingHandler:
                 node.mission.data['critical_stops'] += 1
                 return self.stop_blocked(node, now, f'LiDAR: obstacle {ahead:.2f} m ahead')
         blocked, count, distance, point = check_path(
-            node, self.follower.path, position, self.follower.target, self.obstacles(node))
+            node, self.follower.path, position, self.follower.target, node.obstacle_points)
         return blocked and self.stop_blocked(
             node, now, f'obstacle on path to {node.mission.label}: {count} points, '
                        f'nearest {fmt(point)} {distance:.2f} m from path')
@@ -166,9 +153,8 @@ class FlyingHandler:
     def wait_and_replan(self, node, position, now):
         """Кроки 3-6: новий шлях від поточної позиції або безпечне завершення."""
         waited = now - self.blocked_since
-        if waited < node.blocked_wait_time:
-            return
-        if self.last_plan_at is not None and now - self.last_plan_at < node.replan_period:
+        if waited < node.blocked_wait_time or (
+                self.last_plan_at is not None and now - self.last_plan_at < node.replan_period):
             return
         if self.build_path(node, position, now):
             node.mission.data['stop_durations'].append(waited)

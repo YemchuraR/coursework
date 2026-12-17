@@ -1,4 +1,5 @@
 """Карта: метри <-> клітинки (формули 5-6), сітка вартостей з безпечним відступом (8.1)."""
+from collections import namedtuple
 from dataclasses import dataclass
 import math
 
@@ -20,22 +21,13 @@ class Geometry:
         return (math.floor((x - self.origin_x) / self.resolution + EPS),
                 math.floor((y - self.origin_y) / self.resolution + EPS))
 
-    def to_world(self, col, row):
-        """Центр клітинки, м."""
+    def to_world(self, col, row):   # центр клітинки; працює і з масивами numpy
         return (self.origin_x + (col + 0.5) * self.resolution,
                 self.origin_y + (row + 0.5) * self.resolution)
 
-    def contains(self, cell):
-        return 0 <= cell[0] < self.width and 0 <= cell[1] < self.height
 
-
-@dataclass
-class Grid:
-    geometry: Geometry
-    cost: np.ndarray       # вартість входу в клітинку [row, col]
-    occupied: np.ndarray   # перешкоди
-    blocked: np.ndarray    # перешкоди + зона відступу
-    unknown: np.ndarray    # невідомі клітинки поза зоною відступу
+# Масиви [row, col]: вартість входу, перешкоди, перешкоди + відступ, невідомі поза відступом
+Grid = namedtuple('Grid', 'geometry cost occupied blocked unknown')
 
 
 def from_msg(map_msg):
@@ -47,27 +39,21 @@ def from_msg(map_msg):
 
 
 def occupied_points(map_msg, threshold):
-    """Центри зайнятих клітинок карти, масив (N, 2)."""
     values, geo = from_msg(map_msg)
     rows, cols = np.nonzero(values >= threshold)
-    return np.column_stack((geo.origin_x + (cols + 0.5) * geo.resolution,
-                            geo.origin_y + (rows + 0.5) * geo.resolution))
+    return np.column_stack(geo.to_world(cols, rows))
 
 
 def inflate(occupied, resolution, margin):
     """Клітинки, центр яких не далі margin від центру зайнятої клітинки."""
-    blocked = occupied.copy()
     height, width = occupied.shape
     reach = int(margin / resolution + EPS)
+    padded = np.pad(occupied, reach)   # зсуви без «загортання» країв
+    blocked = occupied.copy()
     for dr in range(-reach, reach + 1):
         for dc in range(-reach, reach + 1):
-            if (dr * dr + dc * dc) * resolution ** 2 > margin ** 2 + EPS:
-                continue
-            if abs(dr) >= height or abs(dc) >= width:
-                continue
-            # blocked[r + dr, c + dc] |= occupied[r, c] без «загортання» країв
-            blocked[max(dr, 0):height + min(dr, 0), max(dc, 0):width + min(dc, 0)] |= \
-                occupied[max(-dr, 0):height - max(dr, 0), max(-dc, 0):width - max(dc, 0)]
+            if (dr * dr + dc * dc) * resolution ** 2 <= margin ** 2 + EPS:
+                blocked |= padded[reach + dr:reach + dr + height, reach + dc:reach + dc + width]
     return blocked
 
 
@@ -89,10 +75,9 @@ def build_grid(values, geo, margin, unknown_cost, threshold, points=(), padding=
                obstacles=()):
     """Сітка планування; obstacles - точки скану LiDAR, яких ще немає на карті SLAM."""
     values, geo = expand(np.asarray(values), geo, points, padding)
-    for x, y in obstacles:
-        cell = geo.to_cell(x, y)
-        if geo.contains(cell):
-            values[cell[1], cell[0]] = OCCUPIED
+    for col, row in (geo.to_cell(x, y) for x, y in obstacles):
+        if 0 <= col < geo.width and 0 <= row < geo.height:
+            values[row, col] = OCCUPIED
     occupied = values >= threshold
     blocked = inflate(occupied, geo.resolution, margin)
     unknown = (values == UNKNOWN) & ~blocked

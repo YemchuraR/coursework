@@ -47,8 +47,7 @@ def test_waypoints_errors_and_saved_metrics(tmp_path):
     mission.on_plan(Metrics(expanded_cells=7), False)
     mission.on_position((0.0, 0.0))
     mission.on_position((3.0, 4.0))
-    mission.on_lidar(0.9)
-    mission.on_lidar(0.5)
+    mission.data['lidar_min_m'] = 0.5
     assert mission.reached((-1.0, 0.1), 4.0) == ('P1', (-1.0, 0.0), pytest.approx(0.1), 3.0)
     assert mission.label == 'P2' and not mission.finished
     for _ in range(3):

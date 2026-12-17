@@ -15,6 +15,7 @@ from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, qos_profile_sensor_data, QoSProfile, ReliabilityPolicy
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
+from std_msgs.msg import Header
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 from visualization_msgs.msg import Marker, MarkerArray
@@ -28,6 +29,9 @@ from .planner import check_planner
 LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
                      reliability=ReliabilityPolicy.RELIABLE)
 MAP_FRAME, BASE_FRAME = 'map', 'base_link'
+INFO = ('smoothing', 'safety_margin', 'max_speed', 'waypoint_tolerance')   # параметри в JSON
+SERVICES = {'prearm': (Trigger, 'prearm_check'), 'mode': (ModeSwitch, 'mode_switch'),
+            'arm': (ArmMotors, 'arm_motors'), 'takeoff': (Takeoff, 'experimental/takeoff')}
 
 
 class FlightTestNode(Node):
@@ -39,15 +43,13 @@ class FlightTestNode(Node):
         planner_name = check_planner(self)
         route_name, offsets = load_route(self.route_file or os.path.join(
             get_package_share_directory('fpv_coursework'), 'config', 'route_r03.yaml'))
-        self.mission = Mission(offsets, {
-            'route': route_name, 'planner': planner_name, 'smoothing': self.smoothing,
-            'safety_margin': self.safety_margin, 'max_speed': self.max_speed,
-            'waypoint_tolerance': self.waypoint_tolerance})
+        info = {k: getattr(self, k) for k in INFO}
+        self.mission = Mission(offsets, dict(info, route=route_name, planner=planner_name))
         self.handlers = make_handlers()
         self.state = FlightState.WAITING_FOR_SYSTEM
         self.request_in_progress = False
         self.status = self.odometry = self.map_msg = self.scan = self.lidar = None
-        self.map_points = np.empty((0, 2))
+        self.map_points = self.obstacle_points = np.empty((0, 2))
         self.scan_time = self.next_prearm_at = -math.inf
         self.ground_z = self.route_start = self.abort_reason = None  # None у abort_reason - успіх
         self.prearm_started_at = self.altitude_ok_since = self.takeoff_status = None
@@ -56,20 +58,16 @@ class FlightTestNode(Node):
         self.create_subscription(Odometry, '/odometry', lambda m: setattr(self, 'odometry', m), 10)
         self.create_subscription(OccupancyGrid, '/map', self.on_map, LATCHED)
         self.create_subscription(LaserScan, '/scan', self.on_scan, qos_profile_sensor_data)
-        self.prearm_client = self.create_client(Trigger, '/ap/v1/prearm_check')
-        self.mode_client = self.create_client(ModeSwitch, '/ap/v1/mode_switch')
-        self.arm_client = self.create_client(ArmMotors, '/ap/v1/arm_motors')
-        self.takeoff_client = self.create_client(Takeoff, '/ap/v1/experimental/takeoff')
+        self.ap_clients = {name: self.create_client(kind, f'/ap/v1/{service}')
+                           for name, (kind, service) in SERVICES.items()}
         self.cmd_vel_publisher = self.create_publisher(TwistStamped, '/ap/v1/cmd_vel', 10)
         self.path_publisher = self.create_publisher(Path, '/planned_path', LATCHED)
         self.marker_publisher = self.create_publisher(MarkerArray, '/route_markers', LATCHED)
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.create_timer(self.control_period, self.control_loop)
-        self.get_logger().info(
-            f'Route {route_name} ({len(offsets)} waypoints), planner {planner_name}, '
-            f'safety margin {self.safety_margin:.2f} m, smoothing {self.smoothing}; '
-            'waiting for ArduPilot and ROS services')
+        self.get_logger().info(f'Route {route_name} ({len(offsets)} waypoints), {planner_name}, '
+                               f'{info}; waiting for ArduPilot and ROS services')
 
     def control_loop(self):
         """Такт машини станів: обробник поточного стану (FINISHED і ERROR - без обробника)."""
@@ -84,20 +82,24 @@ class FlightTestNode(Node):
     def on_map(self, message):
         """Карта SLAM і центри її зайнятих клітинок (перешкоди для п. 8.4)."""
         self.map_msg, self.map_points = message, occupied_points(message, self.occupied_threshold)
+        self.update_obstacles()
 
     def on_scan(self, message):
         """Скан, час і (точки скану в кадрі карти, поза сканера) або None без TF."""
         pose = self.lookup(message.header.frame_id)
         self.scan, self.scan_time = message, self.now()
         self.lidar = None if pose is None else (scan_to_points(message, pose), pose)
+        self.update_obstacles()
 
-    def now(self):
-        """Час вузла, с (час симуляції)."""
+    def update_obstacles(self):   # п. 8.4: зайняті клітинки карти + точки поточного скану
+        lidar, points = self.lidar, self.map_points
+        self.obstacle_points = points if lidar is None else np.vstack((points, lidar[0]))
+
+    def now(self):   # час симуляції, с
         return self.get_clock().now().nanoseconds * 1e-9
 
     def services_ready(self):
-        return all(c.service_is_ready() for c in (
-            self.prearm_client, self.mode_client, self.arm_client, self.takeoff_client))
+        return all(c.service_is_ready() for c in self.ap_clients.values())
 
     def lookup(self, frame):
         """Поза (x, y, yaw) кадру frame у кадрі карти або None (немає TF - п. 8.5)."""
@@ -116,39 +118,32 @@ class FlightTestNode(Node):
 
     # --- вихідні дані ---
 
+    def header(self):
+        return Header(frame_id=MAP_FRAME, stamp=self.get_clock().now().to_msg())
+
     def send_velocity(self, vx, vy):
         """Горизонтальна швидкість у кадрі карти (перевірено польотом), vz = 0."""
-        message = TwistStamped()
-        message.header.stamp = self.get_clock().now().to_msg()
-        message.header.frame_id = MAP_FRAME
+        message = TwistStamped(header=self.header())
         message.twist.linear.x, message.twist.linear.y = float(vx), float(vy)
         self.cmd_vel_publisher.publish(message)
 
     def publish_path(self, points):
-        path = Path()
-        path.header.frame_id = MAP_FRAME
-        path.header.stamp = self.get_clock().now().to_msg()
+        path = Path(header=self.header())
         for x, y in points:
             pose = PoseStamped(header=path.header)
             pose.pose.position.x, pose.pose.position.y = float(x), float(y)
             path.poses.append(pose)
         self.path_publisher.publish(path)
 
-    def publish_markers(self, start):
-        """RViz: старт S і точки P1..Pn (сфери діаметром 2 x допуск) з підписами."""
+    def publish_markers(self, start):   # підписи S, P1..Pn у RViz
         markers = MarkerArray()
         points = [('S', start)] + [(f'P{i}', p) for i, p in enumerate(self.mission.waypoints, 1)]
         for i, (label, (x, y)) in enumerate(points):
-            for ns, kind, size, z in (
-                    ('waypoints', Marker.SPHERE, 2 * self.waypoint_tolerance, 0.0),
-                    ('labels', Marker.TEXT_VIEW_FACING, 0.4, 0.5)):
-                m = Marker(ns=ns, id=i, type=kind, text=label)
-                m.header.frame_id = MAP_FRAME
-                m.pose.position.x, m.pose.position.y, m.pose.position.z = float(x), float(y), z
-                m.scale.x = m.scale.y = m.scale.z = size
-                m.color.r = 1.0 if ns == 'labels' else 0.0
-                m.color.g = m.color.b = m.color.a = 1.0
-                markers.markers.append(m)
+            m = Marker(ns='labels', id=i, type=Marker.TEXT_VIEW_FACING, text=label)
+            m.header.frame_id = MAP_FRAME
+            m.pose.position.x, m.pose.position.y, m.pose.position.z = float(x), float(y), 0.5
+            m.scale.z, m.color.r, m.color.g, m.color.a = 0.4, 1.0, 1.0, 1.0
+            markers.markers.append(m)
         self.marker_publisher.publish(markers)
 
     # --- виклики сервісів і завершення ---

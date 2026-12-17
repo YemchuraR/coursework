@@ -25,11 +25,8 @@ def load_route(path):
 
 class Mission:
     def __init__(self, offsets, info):
-        self.offsets = offsets
-        self.waypoints = []
-        self.index = 0                  # поточна точка
-        self.segment_started_at = None  # перший шлях до поточної точки
-        self.last_position = None
+        self.offsets, self.waypoints, self.last_position = offsets, [], None
+        self.select(0)
         self.data = {'info': info, 'status': 'running', 'reason': '', 'times': {},
                      'segments': {}, 'flown_m': 0.0, 'plans': 0, 'planning_time_ms_total': 0.0,
                      'expanded_cells_total': 0, 'blockages': 0, 'critical_stops': 0,
@@ -37,21 +34,15 @@ class Mission:
 
     def set_start(self, start):
         self.waypoints = [(start[0] - dx, start[1] - dy) for dx, dy in self.offsets]
+        self.select(0)
 
-    @property
-    def finished(self):
-        return self.index >= len(self.waypoints)
+    def select(self, index):
+        """Поточна точка; segment_started_at - час першого шляху до неї."""
+        self.index, self.label, self.segment_started_at = index, f'P{index + 1}', None
+        self.finished = index >= len(self.waypoints)
+        self.goal = None if self.finished else self.waypoints[index]
 
-    @property
-    def goal(self):
-        return self.waypoints[self.index]
-
-    @property
-    def label(self):
-        return f'P{self.index + 1}'
-
-    def mark(self, name, now):
-        """Перша позначка часу з такою назвою (takeoff_start, route_start, ...)."""
+    def mark(self, name, now):   # лише перша позначка з такою назвою
         self.data['times'].setdefault(name, now)
 
     def segment(self):
@@ -76,17 +67,13 @@ class Mission:
             self.data['flown_m'] += math.dist(self.last_position, position)
         self.last_position = tuple(position)
 
-    def on_lidar(self, distance):
-        self.data['lidar_min_m'] = min(self.data['lidar_min_m'], distance)
-
     def reached(self, position, now):
         """Фіксує поточну точку і переходить до наступної: (мітка, ціль, похибка, час, с)."""
         label, target = self.label, self.goal
         error = math.dist(position, target)
         seconds = now - (self.segment_started_at if self.segment_started_at is not None else now)
         self.segment().update(error_m=error, actual=tuple(position), segment_time_s=seconds)
-        self.index += 1
-        self.segment_started_at = None
+        self.select(self.index + 1)
         return label, target, error, seconds
 
     def summary(self):

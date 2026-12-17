@@ -31,7 +31,6 @@ def nearest(scan, heading=0.0, half_angle=math.pi):
 
 
 def distances_to_polyline(points, polyline):
-    """Відстань кожної точки (N, 2) до ламаної (M, 2)."""
     best = np.hypot(*(points - polyline[0]).T)
     for a, b in zip(polyline[:-1], polyline[1:]):
         ab = b - a
@@ -41,12 +40,7 @@ def distances_to_polyline(points, polyline):
 
 
 def check_path(cfg, path, position, target, obstacles):
-    """
-    (заблоковано?, к-сть точок біля шляху, мін. відстань до шляху, найближча точка).
-
-    Точки перешкод у межах blockage_lookahead від дрона, ближчі за blocking_distance до
-    ще не пройденої частини шляху; blocking_distance < відступу - стіни біля шляху не рахуються.
-    """
+    """(заблоковано?, к-сть, відстань, найближча точка): перешкоди біля непройденого шляху."""
     pts = np.asarray(obstacles, dtype=float).reshape(-1, 2)
     to_drone = np.hypot(*(pts - np.asarray(position)).T)
     pts = pts[(to_drone > IGNORE_RADIUS)

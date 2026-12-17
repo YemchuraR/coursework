@@ -48,16 +48,15 @@ def plan(map_msg, start, goal, cfg, obstacles=()):
     """(точки шляху або None, метрики, причина відсутності шляху); час - разом із сіткою."""
     started = time.perf_counter()
     metrics = Metrics()
-    values, geo = from_msg(map_msg)
-    grid = build_grid(values, geo, cfg.safety_margin, cfg.unknown_cost, cfg.occupied_threshold,
-                      (start, goal), cfg.map_padding, obstacles)
-    points, error = search(grid, start, goal, cfg, metrics)
+    points, error = search(map_msg, start, goal, cfg, metrics, obstacles)
     metrics.planning_time_ms = (time.perf_counter() - started) * 1000.0
     return points, metrics, error
 
 
-def search(grid, start, goal, cfg, metrics):
-    """Перевірки старту і цілі, A*, згладжування; точки - точні start, goal і центри вершин."""
+def search(map_msg, start, goal, cfg, metrics, obstacles):
+    """Сітка, перевірки старту і цілі, A*, згладжування; точки - start, центри вершин, goal."""
+    grid = build_grid(*from_msg(map_msg), cfg.safety_margin, cfg.unknown_cost,
+                      cfg.occupied_threshold, (start, goal), cfg.map_padding, obstacles)
     geo = grid.geometry
     s, g = geo.to_cell(*start), geo.to_cell(*goal)
     if grid.occupied[s[1], s[0]]:

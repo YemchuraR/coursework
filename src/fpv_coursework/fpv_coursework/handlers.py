@@ -45,17 +45,17 @@ def prearm_check(node):
                                   f'retry in {node.prearm_retry_period:.0f} s')
         node.next_prearm_at = node.now() + node.prearm_retry_period
 
-    node.request(node.prearm_client, Trigger.Request(), 'pre-arm check',
+    node.request(node.ap_clients['prearm'], Trigger.Request(), 'pre-arm check',
                  lambda r: r.success, FlightState.SETTING_GUIDED, not_ready)
 
 
 def setting_guided(node):
-    node.request(node.mode_client, ModeSwitch.Request(mode=GUIDED), 'GUIDED mode',
+    node.request(node.ap_clients['mode'], ModeSwitch.Request(mode=GUIDED), 'GUIDED mode',
                  lambda r: r.status and r.curr_mode == GUIDED, FlightState.ARMING)
 
 
 def arming(node):
-    node.request(node.arm_client, ArmMotors.Request(arm=True), 'motor arming',
+    node.request(node.ap_clients['arm'], ArmMotors.Request(arm=True), 'motor arming',
                  lambda r: r.result, FlightState.TAKING_OFF)
 
 
@@ -66,7 +66,7 @@ def taking_off(node):
     node.route_start = node.position()                  # фактичний старт (x0; y0) маршруту
     node.takeoff_status = node.status                   # далі armed перевіряється за новішим
     node.mission.mark('takeoff_start', node.now())
-    node.request(node.takeoff_client, Takeoff.Request(alt=float(node.takeoff_altitude)),
+    node.request(node.ap_clients['takeoff'], Takeoff.Request(alt=float(node.takeoff_altitude)),
                  f'takeoff to {node.takeoff_altitude:.1f} m', lambda r: r.status,
                  FlightState.HOVERING)
 
@@ -91,7 +91,7 @@ def hovering(node):
 
 
 def landing(node):
-    node.request(node.mode_client, ModeSwitch.Request(mode=LAND), 'LAND mode',
+    node.request(node.ap_clients['mode'], ModeSwitch.Request(mode=LAND), 'LAND mode',
                  lambda r: r.status and r.curr_mode == LAND, FlightState.WAITING_FOR_LANDING)
 
 

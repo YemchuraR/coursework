@@ -1,8 +1,4 @@
-"""
-Скорочення (лише вершини) і згладжування шляху: none | one_pass | until_stable (8.3).
-
-Вершина p[i] видаляється, якщо відрізок p[i-1]-p[i+1] вільний і не довший у невідомих клітинках.
-"""
+"""Шлях: лише вершини, згладжування none | one_pass | until_stable (8.3)."""
 import math
 
 MODES = ('none', 'one_pass', 'until_stable')
@@ -46,29 +42,24 @@ def count_turns(points):
     return max(len(remove_collinear(points)) - 2, 0)
 
 
-def shortcut_check(free, unknown):
-    """Функція: чи можна замінити ламану a-b-c відрізком a-c."""
-    height, width = free.shape
-
-    def line(a, b):
-        """(відрізок вільний?, довжина його частини в невідомих клітинках)."""
-        cells = supercover_line(a, b)
-        ok = all(0 <= c < width and 0 <= r < height and free[r, c] for c, r in cells)
-        unknown_part = sum(1 for c, r in cells if ok and unknown[r, c]) / len(cells)
-        return ok, math.dist(a, b) * unknown_part
-
-    def check(a, b, c):
-        ok, unknown_ac = line(a, c)
-        return ok and unknown_ac <= line(a, b)[1] + line(b, c)[1] + 1e-9
-
-    return check
+def line(a, b, free, unknown):
+    """(відрізок вільний?, довжина його частини в невідомих клітинках)."""
+    cells = supercover_line(a, b)
+    ok = all(0 <= c < free.shape[1] and 0 <= r < free.shape[0] and free[r, c] for c, r in cells)
+    return ok, math.dist(a, b) * sum(1 for c, r in cells if ok and unknown[r, c]) / len(cells)
 
 
-def smoothing_pass(points, can_shortcut):
+def can_shortcut(a, b, c, free, unknown):
+    """Вершину b видаляємо, якщо a-c вільний і не довший у невідомих клітинках, ніж a-b-c."""
+    ok, unknown_ac = line(a, c, free, unknown)
+    return ok and unknown_ac <= line(a, b, free, unknown)[1] + line(b, c, free, unknown)[1] + 1e-9
+
+
+def smoothing_pass(points, free, unknown):
     result = [points[0]]
     removed = False
     for prev, point, nxt in zip(points, points[1:], points[2:]):
-        if not removed and can_shortcut(prev, point, nxt):
+        if not removed and can_shortcut(prev, point, nxt, free, unknown):
             removed = True
             continue
         result.append(point)
@@ -81,9 +72,8 @@ def smooth_path(cells, free, unknown, mode):
     points = remove_collinear(cells)
     if mode == 'none' or len(points) <= 2:
         return points
-    check = shortcut_check(free, unknown)
     while True:
-        smoothed = smoothing_pass(points, check)
+        smoothed = smoothing_pass(points, free, unknown)
         if mode == 'one_pass' or smoothed == points:
             return smoothed
         points = smoothed

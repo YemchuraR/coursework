@@ -1,9 +1,4 @@
-"""
-Вузол місії з параметрами з config/mission_params.yaml.
-
-route_file, smoothing, results_file перекривають YAML, лише якщо задані (експерименти Т5):
-    ros2 launch fpv_coursework mission.launch.py smoothing:=one_pass results_file:=/шлях/run.json
-"""
+"""Вузол місії з config/mission_params.yaml; route_file, smoothing, results_file - якщо задані."""
 import os
 
 from ament_index_python.packages import get_package_share_directory

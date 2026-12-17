@@ -17,9 +17,7 @@ def astar(cost, start, goal, weight=1.0):
 
     # (f, h, номер, клітинка): при рівній f першими ближчі до цілі, номер - детермінований порядок
     queue = [(h(start), h(start), next(order), start)]
-    g = {start: 0.0}
-    parent = {}
-    closed = set()
+    g, parent, closed = {start: 0.0}, {}, set()
     while queue:
         cell = heapq.heappop(queue)[3]
         if cell in closed:

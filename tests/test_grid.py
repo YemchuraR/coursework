@@ -17,7 +17,8 @@ def test_meters_to_cell_and_back():
 def test_cell_edges_and_map_bounds():
     assert GEO.to_cell(-0.7, -2.0) == (3, 0)       # 0.3 / 0.1 без EPS дало б клітинку 2
     assert GEO.to_cell(-1.01, -2.01) == (-1, -1)   # floor, а не відкидання дробу
-    assert GEO.contains((29, 39)) and not GEO.contains((30, 0)) and not GEO.contains((0, -1))
+    x, y = GEO.to_world(np.array([0, 29]), np.array([0, 39]))   # і масиви numpy
+    assert x == pytest.approx([-0.95, 1.95]) and y == pytest.approx([-1.95, 1.95])
 
 
 def test_message_is_row_major():

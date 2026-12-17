@@ -48,10 +48,10 @@ def node():
     n.cmd_vel_publisher = NS(publish=n.commands.append)
     n.on_map(FREE)
     n.status = NS(armed=True, flying=True)
-    n.prearm_client = Client(lambda r, i: NS(success=i > 1, message=f'try {i}'))
-    n.mode_client = Client(lambda r, i: NS(status=True, curr_mode=r.mode))
-    n.arm_client = Client(lambda r, i: NS(result=True))
-    n.takeoff_client = Client(lambda r, i: NS(status=True))
+    n.ap_clients['prearm'] = Client(lambda r, i: NS(success=i > 1, message=f'try {i}'))
+    n.ap_clients['mode'] = Client(lambda r, i: NS(status=True, curr_mode=r.mode))
+    n.ap_clients['arm'] = Client(lambda r, i: NS(result=True))
+    n.ap_clients['takeoff'] = Client(lambda r, i: NS(status=True))
     yield n
     n.destroy_node()
     rclpy.shutdown()
@@ -82,7 +82,7 @@ def test_full_mission_with_prearm_retry(node, tmp_path):
     node.results_file = str(tmp_path / 'run.json')
     run(node, 200)
     assert node.state == S.FINISHED and node.abort_reason is None
-    assert node.prearm_client.calls == 2 and node.mission.finished
+    assert node.ap_clients['prearm'].calls == 2 and node.mission.finished
     data = json.loads((tmp_path / 'run.json').read_text())
     assert data['status'] == 'success' and len(data['segments']) == 5
     assert max(s['error_m'] for s in data['segments'].values()) <= 0.2
@@ -138,13 +138,13 @@ def test_lost_lidar_and_takeoff_timeout(node):
 
 
 @pytest.mark.parametrize('client, answer, message', [
-    ('prearm_client', lambda r, i: NS(success=False, message='EKF'), 'not armable after'),
-    ('arm_client', lambda r, i: NS(result=False), 'motor arming rejected'),
-    ('takeoff_client', lambda r, i: RuntimeError('timeout'), 'request failed: timeout'),
+    ('prearm', lambda r, i: NS(success=False, message='EKF'), 'not armable after'),
+    ('arm', lambda r, i: NS(result=False), 'motor arming rejected'),
+    ('takeoff', lambda r, i: RuntimeError('timeout'), 'request failed: timeout'),
 ])
 def test_service_errors(node, client, answer, message, tmp_path):
     node.prearm_timeout, node.results_file = 5.0, str(tmp_path / 'run.json')
-    setattr(node, client, Client(answer))
+    node.ap_clients[client] = Client(answer)
     run(node, 30)
     data = json.loads((tmp_path / 'run.json').read_text())
     assert node.state == S.ERROR and data['status'] == 'error' and message in data['reason']

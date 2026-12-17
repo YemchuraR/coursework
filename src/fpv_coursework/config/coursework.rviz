@@ -85,7 +85,6 @@ Visualization Manager:
     Name: Route waypoints
     Namespaces:
       labels: true
-      waypoints: true
     Topic:
       Depth: 1
       Durability Policy: Transient Local
