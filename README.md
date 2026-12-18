@@ -131,9 +131,10 @@ colcon build --symlink-install
 `./scripts/run_mission.sh`: зліт -> P1 ... P5 -> посадка.
 
 - `mission.py`: поточна точка, фіксація похибки (формула 8), перемикання, метрики.
-- `follower.py`: швидкість v = `speed_gain` x відстань до точки вздовж
-  шляху, не більше `max_speed` (0,7 м/с); сповільнення перед поворотами;
-  допуск `waypoint_tolerance` (0,20 м).
+- `follower.py`: ціль - точка на лінії шляху за `lookahead_distance` (0,3 м)
+  попереду від проєкції дрона, не далі за наступну вершину (кут не зрізається);
+  швидкість v = `speed_gain` x відстань до точки вздовж шляху, не більше
+  `max_speed` (0,7 м/с); сповільнення перед поворотами; допуск `waypoint_tolerance` (0,20 м).
 - `flying.py`: план (A* за `/map`) -> рух -> нульова команда й утримання
   `waypoint_hold_time` -> фіксація -> наступна точка; перепланування кожні `replan_period`.
 - Безпечна посадка з `Mission aborted: <причина>` (FR-12, п. 8.5): немає позиції
@@ -167,7 +168,7 @@ python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишаєть
 
 У журналі: `Blocked: ...`, `Route rebuilt after blockage, stopped X s`, а після
 маршруту - `Route completed in X s: 5/5 waypoints, max error ..., N plans, N blockages,
-..., min LiDAR distance X m`.
+..., min LiDAR distance X m at (x; y) on the way to Pn` (де був мінімум LiDAR).
 
 ## Експерименти (Т2, Т5)
 

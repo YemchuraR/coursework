@@ -23,7 +23,7 @@ def map_msg(rows, resolution=1.0, origin=(0.0, 0.0)):
 def params(**changes):
     p = dict(neighbors=4, heuristic='manhattan', heuristic_weight=1.0, safety_margin=0.0,
              unknown_cost=3.0, occupied_threshold=65, map_padding=0.0, smoothing='until_stable',
-             max_speed=0.7, speed_gain=0.8, waypoint_tolerance=0.2, vertex_tolerance=0.3,
+             max_speed=0.7, speed_gain=0.8, waypoint_tolerance=0.2, lookahead_distance=0.3,
              corner_speed=0.3, corner_radius=0.5, blocking_distance=0.3, blockage_lookahead=5.0,
              blockage_min_points=3)
     p.update(changes)

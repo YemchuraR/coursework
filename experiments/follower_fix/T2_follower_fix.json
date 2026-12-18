@@ -1,0 +1,126 @@
+{
+ "info": {
+  "smoothing": "until_stable",
+  "safety_margin": 0.5,
+  "max_speed": 0.7,
+  "waypoint_tolerance": 0.2,
+  "route": "R03",
+  "planner": "A* (w=1)"
+ },
+ "status": "success",
+ "reason": "",
+ "times": {
+  "takeoff_start": 16.0,
+  "route_start": 23.5,
+  "route_end": 67.4,
+  "landed": 73.5,
+  "end": 73.5
+ },
+ "segments": {
+  "P1": {
+   "first_plan": {
+    "planning_time_ms": 39.26287099602632,
+    "expanded_cells": 9423,
+    "path_length_m": 5.401683048705059,
+    "straight_moves": 120,
+    "diagonal_moves": 0,
+    "turns": 5,
+    "unknown_cells_on_path": 68
+   },
+   "plans": 11,
+   "error_m": 0.05387404103872498,
+   "actual": [
+    -2.589847609138578,
+    3.152908801383333
+   ],
+   "segment_time_s": 22.200000000000003
+  },
+  "P2": {
+   "first_plan": {
+    "planning_time_ms": 8.0172029993264,
+    "expanded_cells": 863,
+    "path_length_m": 3.6100813539003704,
+    "straight_moves": 85,
+    "diagonal_moves": 0,
+    "turns": 3,
+    "unknown_cells_on_path": 0
+   },
+   "plans": 4,
+   "error_m": 0.08262787313950569,
+   "actual": [
+    -4.939041885921301,
+    4.055780586090899
+   ],
+   "segment_time_s": 8.600000000000001
+  },
+  "P3": {
+   "first_plan": {
+    "planning_time_ms": 5.751451004471164,
+    "expanded_cells": 37,
+    "path_length_m": 1.3689396136342329,
+    "straight_moves": 36,
+    "diagonal_moves": 0,
+    "turns": 0,
+    "unknown_cells_on_path": 0
+   },
+   "plans": 2,
+   "error_m": 0.11659193743574116,
+   "actual": [
+    -6.094567711732474,
+    4.550223373659001
+   ],
+   "segment_time_s": 3.4000000000000057
+  },
+  "P4": {
+   "first_plan": {
+    "planning_time_ms": 7.716529995377641,
+    "expanded_cells": 62,
+    "path_length_m": 2.164376885409006,
+    "straight_moves": 61,
+    "diagonal_moves": 0,
+    "turns": 0,
+    "unknown_cells_on_path": 0
+   },
+   "plans": 2,
+   "error_m": 0.0724945427514502,
+   "actual": [
+    -4.45308699992582,
+    5.850631699084403
+   ],
+   "segment_time_s": 4.699999999999996
+  },
+  "P5": {
+   "first_plan": {
+    "planning_time_ms": 5.8813569994526915,
+    "expanded_cells": 57,
+    "path_length_m": 2.082314278567671,
+    "straight_moves": 56,
+    "diagonal_moves": 0,
+    "turns": 0,
+    "unknown_cells_on_path": 0
+   },
+   "plans": 2,
+   "error_m": 0.08947084682540823,
+   "actual": [
+    -2.6796842750445835,
+    4.940687205528946
+   ],
+   "segment_time_s": 4.499999999999993
+  }
+ },
+ "flown_m": 20.1830776383844,
+ "plans": 21,
+ "planning_time_ms_total": 497.54800200025784,
+ "expanded_cells_total": 140722,
+ "blockages": 1,
+ "critical_stops": 0,
+ "stop_durations": [
+  1.0
+ ],
+ "lidar_min_m": 0.5340920090675354,
+ "lidar_min_position": [
+  -1.36187353689196,
+  7.485534166158536
+ ],
+ "lidar_min_segment": "P1"
+}

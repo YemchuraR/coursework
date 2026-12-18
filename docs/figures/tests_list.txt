@@ -16,6 +16,9 @@ tests/test_mission.py::test_aborted_mission_without_lidar_data PASSED
 tests/test_motion.py::test_speed_limit_and_slowdown_near_goal PASSED
 tests/test_motion.py::test_goal_tolerance_boundary PASSED
 tests/test_motion.py::test_corner_slowdown_and_next_vertex PASSED
+tests/test_motion.py::test_aims_at_point_on_path_ahead PASSED
+tests/test_motion.py::test_corner_near_obstacle_keeps_safety_margin[path0-obstacle0-0.0] PASSED
+tests/test_motion.py::test_corner_near_obstacle_keeps_safety_margin[path1-obstacle1-0.3] PASSED
 tests/test_motion.py::test_single_point_path PASSED
 tests/test_motion.py::test_obstacle_on_path_blocks[path0-points0] PASSED
 tests/test_motion.py::test_obstacle_on_path_blocks[path1-points1] PASSED
@@ -55,7 +58,7 @@ tests/test_planning.py::test_no_path_reasons[rows2-start2-goal2-1.0-inside an ob
 tests/test_planning.py::test_no_path_reasons[rows3-start3-goal3-1.0-no path] PASSED
 tests/test_planning.py::test_no_path_reasons[rows4-start4-goal4-0.0-no path] PASSED
 tests/test_planning.py::test_planner_parameters_from_yaml PASSED
-============================== 57 passed in 0.98s ==============================
+============================== 60 passed in 0.96s ==============================
 test/test_flake8.py::test_flake8 PASSED                                  [ 50%]
 test/test_pep257.py::test_pep257 PASSED                                  [100%]
-============================== 2 passed in 0.22s ===============================
+============================== 2 passed in 0.19s ===============================

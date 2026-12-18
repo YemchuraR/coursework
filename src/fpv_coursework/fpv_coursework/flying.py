@@ -22,7 +22,7 @@ class FlyingHandler:
             self.start(node, position, now)
         m = node.mission
         m.on_position(position)
-        m.data['lidar_min_m'] = min(m.data['lidar_min_m'], nearest(node.scan))
+        m.on_lidar(nearest(node.scan), position)
         velocity, done = (0.0, 0.0), m.finished   # нульова команда, якщо дрон не рухається
         if self.hold_until is not None:
             self.hold(node, position, now)
