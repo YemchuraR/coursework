@@ -9,7 +9,7 @@
 
 | № | Ілюстрація | Файл | Розділ записки | Стан |
 |---|---|---|---|---|
-| 1 | Структурна схема системи | `figures/01_structure.png` | 9 | готово |
+| 1 | Структурна схема системи (записка - повна `figures/01_structure_full.png`, слайд - спрощена `figures/01_structure.png`) | `figures/01_structure_full.png` | 9 | готово |
 | 2 | Схема обміну між вузлами ROS 2 (теми, сервіси), компактна для A4 | `figures/02_ros_graph.png` | 9 | готово |
 | 2б | Повна схема обміну ROS 2 (з /relay, /robot_state_publisher, /tf_static, /clock) | `figures/02_ros_graph_full.png` (за `ros2 node info`, `ros_introspection/`) | додаток | готово |
 | 2а | rqt_graph живої системи | `screenshots/rqt_graph.png` | 9 | **зняти** (сценарій, крок 4) |
