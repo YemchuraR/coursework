@@ -178,7 +178,7 @@ python3 scripts/check_route.py 2.0 4.5 --obstacle X Y [R]  # чи лишаєть
 
 Метрики польоту - `experiments/runs/НАЗВА.json`. Зведення 9 польотів Т2/Т5
 (`experiments/results.csv`, таблиця в `docs/experiments.md`, графіки в `docs/`) зроблено скриптами
-аналізу, які прибрано при спрощенні коду 2026-12-17 (є в історії git, коміт `fd866eb`).
+аналізу, які прибрано при спрощенні коду 2026-12-17 (є в історії git, коміт `129ad42`).
 
 Результати і аналіз: [docs/experiments.md](docs/experiments.md).
 
