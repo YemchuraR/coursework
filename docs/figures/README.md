@@ -2,8 +2,8 @@
 
 Перелік за розділом 12 методички (обов'язково: структурна схема, схема обміну
 між вузлами ROS 2, стани місії, карта й маршрут, знімки ключових етапів польоту,
-таблиця результатів). Готові файли — у `docs/figures/` (генеруються без симуляції:
-`./docs/figures/src/build.sh`) і `docs/screenshots/` (знімки з живого польоту).
+таблиця результатів). Готові файли — у `docs/figures/` (схеми, карти, вивід тестів)
+і `docs/screenshots/` (знімки з живого польоту).
 
 ## Перелік
 
@@ -23,7 +23,7 @@
 | 8а | Ключові етапи польоту, Gazebo | `screenshots/g01…g05_*.png` | 11–12 | **зняти** (сценарій, кроки 2–3) |
 | 9 | Т5: графіки показників | `../t5_smoothing.png`, `../t5_reference.png` | 12 | готово (раніше) |
 | 10 | Т5: траєкторії трьох режимів | `figures/08_t5_trajectories.png` | 12 | готово |
-| 11 | Результати тестів і покриття (97 %, 60 + 2 тести) | `figures/09_tests_coverage.png`, `tests_output.txt`, `tests_list.txt` | 15 (додаток) | готово |
+| 11 | Результати тестів і покриття (93 %, 22 + 2 тести) | `figures/09_tests_coverage.png`, `tests_output.txt`, `tests_list.txt` | 15 (додаток) | готово |
 | 12 | Т1: перевірка готовності | `figures/10_t1_check_system.png`, `t1_check_system.txt` | 11–12 | готово |
 | 13 | Журнал польоту (Blocked, Route rebuilt, Mission completed) | `screenshots/flight_log.txt`; знімок термінала `screenshots/term_mission_log.png` | 12 | текст готово, знімок **зняти** (крок 3) |
 

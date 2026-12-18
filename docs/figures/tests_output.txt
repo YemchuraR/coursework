@@ -2,32 +2,32 @@
 platform linux -- Python 3.10.12, pytest-6.2.5, py-1.10.0, pluggy-0.13.0
 rootdir: /home/vboxuser/coursework
 plugins: ament-pep257-0.12.15, ament-mypy-0.12.15, ament-flake8-0.12.15, ament-xmllint-0.12.15, launch-testing-1.0.15, launch-testing-ros-0.19.14, ament-lint-0.12.15, ament-black-0.2.6, ament-copyright-0.12.15, launch-pytest-1.0.15, cov-3.0.0, colcon-core-0.21.3
-collected 60 items
+collected 22 items
 
-tests/test_grid.py ......                                                [ 10%]
-tests/test_mission.py .........                                          [ 25%]
-tests/test_motion.py ................                                    [ 51%]
-tests/test_node.py .............                                         [ 73%]
-tests/test_planning.py ................                                  [100%]
+tests/test_grid.py ..                                                    [  9%]
+tests/test_mission.py .....                                              [ 31%]
+tests/test_motion.py ....                                                [ 50%]
+tests/test_node.py .....                                                 [ 72%]
+tests/test_planning.py ......                                            [100%]
 
 ---------- coverage: platform linux, python 3.10.12-final-0 ----------
 Name                                                    Stmts   Miss  Cover   Missing
 -------------------------------------------------------------------------------------
 src/fpv_coursework/fpv_coursework/__init__.py               0      0   100%
 src/fpv_coursework/fpv_coursework/astar.py                 33      1    97%   24
-src/fpv_coursework/fpv_coursework/flight_test_node.py     167     21    87%   99, 112-113, 154, 201-218
-src/fpv_coursework/fpv_coursework/flying.py               126      0   100%
+src/fpv_coursework/fpv_coursework/flight_test_node.py     167     30    82%   76, 99, 106-113, 154, 171, 190-191, 201-218
+src/fpv_coursework/fpv_coursework/flying.py               126      6    95%   73-75, 91, 136-137
 src/fpv_coursework/fpv_coursework/follower.py              36      0   100%
 src/fpv_coursework/fpv_coursework/grid.py                  59      0   100%
-src/fpv_coursework/fpv_coursework/handlers.py              78      2    97%   64, 101
-src/fpv_coursework/fpv_coursework/mission.py               71      0   100%
+src/fpv_coursework/fpv_coursework/handlers.py              78      7    91%   41-43, 64, 79-80, 85, 101
+src/fpv_coursework/fpv_coursework/mission.py               71      2    97%   17-18
 src/fpv_coursework/fpv_coursework/obstacles.py             34      0   100%
-src/fpv_coursework/fpv_coursework/planner.py               63      0   100%
+src/fpv_coursework/fpv_coursework/planner.py               63      1    98%   65
 src/fpv_coursework/fpv_coursework/smoothing.py             56      0   100%
 -------------------------------------------------------------------------------------
-TOTAL                                                     723     24    97%
+TOTAL                                                     723     47    93%
 
 
-============================== 60 passed in 1.57s ==============================
+============================== 22 passed in 0.75s ==============================
 ..                                                                       [100%]
 2 passed in 0.19s

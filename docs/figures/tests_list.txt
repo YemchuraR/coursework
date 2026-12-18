@@ -1,64 +1,26 @@
-tests/test_grid.py::test_meters_to_cell_and_back PASSED
-tests/test_grid.py::test_cell_edges_and_map_bounds PASSED
-tests/test_grid.py::test_message_is_row_major PASSED
-tests/test_grid.py::test_inflate_disk_and_edges PASSED
-tests/test_grid.py::test_expand_keeps_world_coordinates PASSED
-tests/test_grid.py::test_build_grid_costs PASSED
+tests/test_grid.py::test_cells_and_inflation PASSED
+tests/test_grid.py::test_grid_costs_and_wrong_message PASSED
 tests/test_mission.py::test_route_r03_absolute_points PASSED
-tests/test_mission.py::test_invalid_route_file[route: {waypoints: [[1, 2], [3, 4], [5, 6]]}] PASSED
-tests/test_mission.py::test_invalid_route_file[route: {waypoints: [[1, a], [1, 2], [1, 2], [1, 2]]}] PASSED
-tests/test_mission.py::test_invalid_route_file[route: {waypoints: [[.nan, 1], [1, 2], [1, 2], [1, 2]]}] PASSED
-tests/test_mission.py::test_invalid_route_file[route: {name: R}] PASSED
-tests/test_mission.py::test_invalid_route_file[[]] PASSED
-tests/test_mission.py::test_four_waypoints_are_enough PASSED
+tests/test_mission.py::test_route_file_checks[route: {waypoints: [[1, 0], [2, 0], [3, 0], [4, 0]]}-True] PASSED
+tests/test_mission.py::test_route_file_checks[route: {waypoints: [[1, 2], [3, 4], [5, 6]]}-False] PASSED
+tests/test_mission.py::test_route_file_checks[route: {waypoints: [[.nan, 1], [1, 2], [1, 2], [1, 2]]}-False] PASSED
 tests/test_mission.py::test_waypoints_errors_and_saved_metrics PASSED
-tests/test_mission.py::test_aborted_mission_without_lidar_data PASSED
-tests/test_motion.py::test_speed_limit_and_slowdown_near_goal PASSED
-tests/test_motion.py::test_goal_tolerance_boundary PASSED
-tests/test_motion.py::test_corner_slowdown_and_next_vertex PASSED
-tests/test_motion.py::test_aims_at_point_on_path_ahead PASSED
-tests/test_motion.py::test_corner_near_obstacle_keeps_safety_margin[path0-obstacle0-0.0] PASSED
-tests/test_motion.py::test_corner_near_obstacle_keeps_safety_margin[path1-obstacle1-0.3] PASSED
-tests/test_motion.py::test_single_point_path PASSED
-tests/test_motion.py::test_obstacle_on_path_blocks[path0-points0] PASSED
-tests/test_motion.py::test_obstacle_on_path_blocks[path1-points1] PASSED
-tests/test_motion.py::test_not_a_blockage[points0] PASSED
-tests/test_motion.py::test_not_a_blockage[points1] PASSED
-tests/test_motion.py::test_not_a_blockage[points2] PASSED
-tests/test_motion.py::test_not_a_blockage[points3] PASSED
-tests/test_motion.py::test_not_a_blockage[points4] PASSED
-tests/test_motion.py::test_not_a_blockage[points5] PASSED
+tests/test_motion.py::test_speed_goal_tolerance_and_corner PASSED
+tests/test_motion.py::test_corner_near_obstacle_keeps_safety_margin PASSED
+tests/test_motion.py::test_obstacle_on_path_blocks_and_false_alarms PASSED
 tests/test_motion.py::test_scan_points_and_nearest_in_sector PASSED
 tests/test_node.py::test_full_mission_with_prearm_retry PASSED
 tests/test_node.py::test_new_obstacle_stop_replan_continue PASSED
-tests/test_node.py::test_critical_distance_stops PASSED
 tests/test_node.py::test_safe_landing_with_reason[<lambda>-after blockage] PASSED
-tests/test_node.py::test_safe_landing_with_reason[<lambda>-no path to P1 for 10 s] PASSED
 tests/test_node.py::test_safe_landing_with_reason[<lambda>-no position] PASSED
-tests/test_node.py::test_safe_landing_with_reason[<lambda>-P1 not reached in time] PASSED
-tests/test_node.py::test_safe_landing_with_reason[<lambda>-mission timeout] PASSED
-tests/test_node.py::test_lost_lidar_and_takeoff_timeout PASSED
-tests/test_node.py::test_service_errors[prearm-<lambda>-not armable after] PASSED
-tests/test_node.py::test_service_errors[arm-<lambda>-motor arming rejected] PASSED
-tests/test_node.py::test_service_errors[takeoff-<lambda>-request failed: timeout] PASSED
-tests/test_node.py::test_unexpected_disarm_and_missing_tf PASSED
+tests/test_node.py::test_service_failure_is_error PASSED
 tests/test_planning.py::test_astar_goes_around_wall[1.0] PASSED
 tests/test_planning.py::test_astar_goes_around_wall[0.0] PASSED
 tests/test_planning.py::test_astar_goes_around_wall[2.0] PASSED
-tests/test_planning.py::test_astar_prefers_cheaper_detour_over_unknown_cells PASSED
-tests/test_planning.py::test_astar_start_is_goal_and_unreachable PASSED
-tests/test_planning.py::test_supercover_and_collinear_points PASSED
-tests/test_planning.py::test_three_smoothing_modes_on_irregular_stairs PASSED
-tests/test_planning.py::test_smoothing_keeps_corner_near_obstacle_and_unknown_area PASSED
-tests/test_planning.py::test_plan_and_metrics PASSED
-tests/test_planning.py::test_start_inside_safety_margin_escapes_first PASSED
-tests/test_planning.py::test_no_path_reasons[rows0-start0-goal0-0.0-start (4.50; 0.50) is inside an obstacle] PASSED
-tests/test_planning.py::test_no_path_reasons[rows1-start1-goal1-0.0-inside an obstacle or its safety margin] PASSED
-tests/test_planning.py::test_no_path_reasons[rows2-start2-goal2-1.0-inside an obstacle or its safety margin] PASSED
-tests/test_planning.py::test_no_path_reasons[rows3-start3-goal3-1.0-no path] PASSED
-tests/test_planning.py::test_no_path_reasons[rows4-start4-goal4-0.0-no path] PASSED
-tests/test_planning.py::test_planner_parameters_from_yaml PASSED
-============================== 60 passed in 0.96s ==============================
+tests/test_planning.py::test_smoothing_modes_and_corner_near_obstacle PASSED
+tests/test_planning.py::test_plan_metrics_and_start_in_safety_margin PASSED
+tests/test_planning.py::test_no_path_reasons_and_wrong_parameters PASSED
+============================== 22 passed in 0.56s ==============================
 test/test_flake8.py::test_flake8 PASSED                                  [ 50%]
 test/test_pep257.py::test_pep257 PASSED                                  [100%]
-============================== 2 passed in 0.19s ===============================
+============================== 2 passed in 0.21s ===============================

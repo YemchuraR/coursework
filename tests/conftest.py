@@ -32,10 +32,9 @@ def params(**changes):
 
 def scan(position, obstacles, rays=360):
     """LaserScan з точок перешкод: кожен промінь - найближча точка у своєму секторі."""
-    ranges = np.full(rays, np.inf)
     rel = np.asarray(obstacles, dtype=float).reshape(-1, 2) - position[:2]
-    for d, a in zip(np.hypot(*rel.T), np.arctan2(rel[:, 1], rel[:, 0])):
-        i = int(round((a + math.pi) / (2 * math.pi) * rays)) % rays
-        ranges[i] = min(ranges[i], d)
+    ranges, rays_of = np.full(rays, np.inf), np.arctan2(rel[:, 1], rel[:, 0]) + math.pi
+    np.minimum.at(ranges, np.round(rays_of / (2 * math.pi) * rays).astype(int) % rays,
+                  np.hypot(*rel.T))
     return NS(ranges=ranges.tolist(), angle_min=-math.pi, angle_increment=2 * math.pi / rays,
               range_min=0.08, range_max=10.0, header=NS(frame_id='base_scan'))
