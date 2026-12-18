@@ -63,6 +63,23 @@ run_with_gl() {
 if [ "${SIM_GUI:-1}" = "1" ]; then
     run_with_gl "$SIM_GUI_SOFTWARE_GL" gz sim -v2 -g >/dev/null 2>&1 &
     HELPER_PIDS+=($!)
+    # Камера вікна - згори на весь лабіринт (20 x 20 м, x вправо, y вгору).
+    # Сервіс з'являється раніше за сцену, тому виклик повторюється
+    if [ "$LAUNCH_NAME" = "iris_maze" ]; then
+        (
+            for _ in $(seq 60); do
+                gz service -l 2>/dev/null | grep -q '^/gui/move_to/pose$' && break
+                sleep 2
+            done
+            for _ in 1 2 3; do
+                sleep 5
+                gz service -s /gui/move_to/pose --reqtype gz.msgs.GUICamera \
+                    --reptype gz.msgs.Boolean --timeout 2000 \
+                    --req 'pose: {position: {x: 0, y: 0, z: 15},
+                           orientation: {w: 0.5, x: -0.5, y: 0.5, z: 0.5}}'
+            done
+        ) >/dev/null 2>&1 &
+    fi
 fi
 
 if [ "${SIM_SLAM:-1}" = "1" ] && ! ros2 pkg prefix slam_toolbox >/dev/null 2>&1; then

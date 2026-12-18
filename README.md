@@ -73,8 +73,8 @@ colcon build --symlink-install
 
 | Змінна | За замовчуванням | Призначення |
 |---|---|---|
-| `SIM_GUI` | `1` | Вікно Gazebo |
-| `SIM_RVIZ` | `1` | RViz з `config/coursework.rviz` (карта, LiDAR, модель дрона) |
+| `SIM_GUI` | `1` | Вікно Gazebo (у `iris_maze` камера одразу згори на весь лабіринт) |
+| `SIM_RVIZ` | `1` | RViz з `config/coursework.rviz` (карта, LiDAR, модель дрона; вид згори TopDownOrtho, центр на маршруті R03) |
 | `SIM_SLAM` | `1` | slam_toolbox: `/map` і `map -> odom` (журнал `~/sim_run/slam.log`) |
 | `SIM_SOFTWARE_GL` | `1` у ВМ, `0` інакше | Програмний OpenGL для сервера Gazebo (у VirtualBox апаратний ламає `gpu_lidar`: усі промені `/scan` = `range_min`) |
 | `SIM_GUI_SOFTWARE_GL` | `1` у ВМ, `0` інакше | Програмний OpenGL для вікна Gazebo (у VirtualBox апаратний дає чорне вікно) |
